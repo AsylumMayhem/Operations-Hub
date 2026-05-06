@@ -1,0 +1,2157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Operations Hub</title>
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&family=Exo+2:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --bg-deep:#090c10; --bg-panel:#0d1117; --bg-surface:#161b22; --bg-hover:#1c2330;
+            --accent:#00d4ff; --accent2:#ff6b35; --accent3:#39ff14; --gold:#ffd700;
+            --border:#21262d; --border-glow:#00d4ff33;
+            --text-primary:#e6edf3; --text-muted:#7d8590; --text-dim:#484f58;
+            --danger:#f85149; --nav-h:70px;
+        }
+        html, body { height:100%; background:var(--bg-deep); color:var(--text-primary); font-family:'Exo 2',sans-serif; overflow:hidden; }
+        body::before { content:''; position:fixed; inset:0; background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,212,255,0.012) 2px,rgba(0,212,255,0.012) 4px); pointer-events:none; z-index:9999; }
+
+        /* NAV */
+        .nav { position:fixed; top:0; left:0; right:0; height:var(--nav-h); background:var(--bg-panel); border-bottom:1px solid var(--border); display:flex; align-items:center; z-index:1000; padding:0 24px; gap:0; }
+        .nav::after { content:''; position:absolute; bottom:-1px; left:0; right:0; height:1px; background:linear-gradient(90deg,transparent 0%,var(--accent) 30%,var(--accent2) 70%,transparent 100%); opacity:.6; }
+        .nav-brand { display:flex; align-items:center; gap:12px; margin-right:40px; flex-shrink:0; }
+        .nav-brand .logo { width:38px; height:38px; background:linear-gradient(135deg,var(--accent),var(--accent2)); border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:1.1em; box-shadow:0 0 14px rgba(0,212,255,.4); }
+        .nav-brand h1 { font-family:'Rajdhani',sans-serif; font-size:1.4em; font-weight:700; letter-spacing:3px; text-transform:uppercase; background:linear-gradient(90deg,var(--accent),var(--accent2)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+        .nav-brand .version { font-family:'Share Tech Mono',monospace; font-size:.65em; color:var(--text-dim); letter-spacing:1px; }
+        .nav-tabs { display:flex; align-items:stretch; height:100%; gap:2px; flex:1; }
+        .nav-tab { display:flex; align-items:center; gap:10px; padding:0 24px; cursor:pointer; border:none; background:transparent; color:var(--text-muted); font-family:'Rajdhani',sans-serif; font-size:.95em; font-weight:600; letter-spacing:1.5px; text-transform:uppercase; position:relative; transition:color .2s; white-space:nowrap; }
+        .nav-tab::after { content:''; position:absolute; bottom:0; left:12px; right:12px; height:2px; background:var(--accent); transform:scaleX(0); transition:transform .25s ease; border-radius:2px 2px 0 0; }
+        .nav-tab:hover { color:var(--text-primary); background:var(--bg-hover); }
+        .nav-tab.active { color:var(--accent); background:rgba(0,212,255,.05); }
+        .nav-tab.active::after { transform:scaleX(1); }
+        .nav-tab .tab-icon { font-size:1.1em; }
+        .nav-tab .tab-badge { font-family:'Share Tech Mono',monospace; font-size:.6em; background:var(--accent); color:var(--bg-deep); padding:1px 5px; border-radius:3px; font-weight:700; }
+        .nav-tab.coming-soon { opacity:.45; cursor:not-allowed; }
+        .nav-tab.coming-soon .tab-badge { background:var(--text-dim); color:var(--text-muted); }
+
+        /* STATUS + BACKUP BTN */
+        .nav-status { margin-left:auto; display:flex; align-items:center; gap:16px; flex-shrink:0; }
+        .status-dot { display:flex; align-items:center; gap:6px; font-family:'Share Tech Mono',monospace; font-size:.7em; color:var(--text-muted); }
+        .status-dot::before { content:''; width:7px; height:7px; border-radius:50%; background:var(--accent3); box-shadow:0 0 6px var(--accent3); animation:pulse 2s infinite; }
+        @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+        .nav-time { font-family:'Share Tech Mono',monospace; font-size:.75em; color:var(--text-dim); letter-spacing:1px; }
+        .backup-btn { display:flex; align-items:center; gap:7px; background:rgba(0,212,255,.08); border:1px solid rgba(0,212,255,.25); color:var(--accent); padding:7px 14px; border-radius:7px; cursor:pointer; font-family:'Rajdhani',sans-serif; font-size:.82em; font-weight:600; letter-spacing:1.5px; text-transform:uppercase; transition:all .2s; }
+        .backup-btn:hover { background:rgba(0,212,255,.18); border-color:var(--accent); box-shadow:0 0 12px rgba(0,212,255,.2); }
+
+        /* MAIN */
+        .main { position:fixed; top:var(--nav-h); left:0; right:0; bottom:0; }
+        .tool-panel { display:none; width:100%; height:100%; }
+        .tool-panel.active { display:block; }
+        .tool-panel iframe { width:100%; height:100%; border:none; display:block; }
+
+        /* PLACEHOLDERS */
+        .placeholder-panel { width:100%; height:100%; display:flex; align-items:center; justify-content:center; background:var(--bg-deep); }
+        .placeholder-inner { text-align:center; max-width:480px; padding:40px; }
+        .placeholder-icon { font-size:5em; margin-bottom:24px; animation:float 3s ease-in-out infinite; }
+        @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+        .placeholder-inner h2 { font-family:'Rajdhani',sans-serif; font-size:2.2em; font-weight:700; letter-spacing:3px; text-transform:uppercase; color:var(--text-primary); margin-bottom:12px; }
+        .placeholder-inner p { color:var(--text-muted); font-size:.95em; line-height:1.7; margin-bottom:28px; }
+        .placeholder-tag { display:inline-block; font-family:'Share Tech Mono',monospace; font-size:.75em; letter-spacing:2px; padding:8px 20px; border:1px solid var(--border); border-radius:4px; color:var(--text-dim); background:var(--bg-surface); text-transform:uppercase; }
+        .placeholder-tag.gun { border-color:rgba(248,81,73,.4); color:var(--danger); }
+        .placeholder-inner::before { content:''; display:block; width:60px; height:2px; background:linear-gradient(90deg,transparent,var(--accent)); margin:0 auto 30px; }
+        .placeholder-inner::after  { content:''; display:block; width:60px; height:2px; background:linear-gradient(90deg,var(--accent),transparent); margin:30px auto 0; }
+
+        /* BACKUP MODAL */
+        .hub-modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.65); z-index:9999; align-items:center; justify-content:center; padding:20px; }
+        .hub-modal-overlay.open { display:flex !important; }
+        .hub-modal { background:#0d1117; border:1px solid #21262d; border-radius:14px; width:100%; max-width:560px; max-height:88vh; display:flex; flex-direction:column; box-shadow:0 32px 80px rgba(0,0,0,.6); overflow:hidden; }
+        .hub-modal-header { padding:20px 24px; border-bottom:1px solid #21262d; display:flex; align-items:center; justify-content:space-between; }
+        .hub-modal-title { color:#e6edf3; font-family:'Rajdhani',sans-serif; font-size:1.2em; font-weight:700; letter-spacing:2px; text-transform:uppercase; }
+        .hub-modal-sub { color:#7d8590; font-size:.78em; margin-top:3px; font-family:'Share Tech Mono',monospace; }
+        .hub-close-btn { background:rgba(255,255,255,.08); border:none; color:#e6edf3; width:32px; height:32px; border-radius:50%; cursor:pointer; font-size:1.1em; display:flex; align-items:center; justify-content:center; }
+        .hub-modal-body { padding:24px; overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:20px; }
+        .hub-modal-section { background:#161b22; border:1px solid #21262d; border-radius:10px; padding:18px; }
+        .hub-section-header { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+        .hub-section-icon { font-size:1.4em; }
+        .hub-section-title { color:#e6edf3; font-family:'Rajdhani',sans-serif; font-weight:700; letter-spacing:1px; text-transform:uppercase; font-size:.95em; }
+        .hub-section-desc { color:#7d8590; font-size:.78em; margin-top:1px; }
+        .hub-mono-box { font-family:'Share Tech Mono',monospace; font-size:.75em; color:#7d8590; margin-bottom:14px; padding:10px 14px; background:#0d1117; border-radius:7px; border:1px solid #21262d; line-height:2; white-space:pre; }
+        .hub-action-btn { width:100%; padding:11px 16px; border:none; border-radius:8px; font-family:'Rajdhani',sans-serif; font-size:.95em; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; transition:all .2s; }
+        .hub-btn-export  { background:rgba(0,212,255,.12); border:1px solid rgba(0,212,255,.4); color:#00d4ff; }
+        .hub-btn-export:hover { background:rgba(0,212,255,.22); box-shadow:0 0 16px rgba(0,212,255,.2); }
+        .hub-btn-restore { background:rgba(57,255,20,.1); border:1px solid rgba(57,255,20,.4); color:#39ff14; }
+        .hub-btn-restore:hover:not(:disabled) { background:rgba(57,255,20,.2); box-shadow:0 0 16px rgba(57,255,20,.2); }
+        .hub-btn-restore:disabled { opacity:.3; cursor:not-allowed; }
+        .hub-drop-zone { border:2px dashed #21262d; border-radius:8px; padding:24px 16px; text-align:center; cursor:pointer; transition:border-color .2s,background .2s; margin-bottom:12px; }
+        .hub-drop-zone:hover, .hub-drop-zone.drag-active { border-color:#00d4ff; background:rgba(0,212,255,.05); }
+        .hub-drop-icon { font-size:2em; margin-bottom:8px; }
+        .hub-drop-text { color:#7d8590; font-size:.85em; font-family:'Share Tech Mono',monospace; }
+        .hub-textarea { width:100%; height:80px; background:#0d1117; border:1px solid #21262d; border-radius:7px; color:#e6edf3; font-family:'Share Tech Mono',monospace; font-size:.75em; padding:10px 12px; resize:vertical; outline:none; box-sizing:border-box; transition:border-color .2s; }
+        .hub-textarea:focus { border-color:#00d4ff; }
+        .hub-error { display:none; margin-bottom:12px; padding:8px 12px; background:rgba(248,81,73,.1); border:1px solid rgba(248,81,73,.3); border-radius:7px; font-size:.78em; color:#f85149; font-family:'Share Tech Mono',monospace; }
+        .hub-modal-footer { padding:14px 24px; border-top:1px solid #21262d; background:#090c10; }
+        .hub-modal-footer p { font-size:.72em; color:#484f58; font-family:'Share Tech Mono',monospace; text-align:center; }
+        .hub-label { color:#7d8590; font-size:.75em; font-family:'Share Tech Mono',monospace; margin-bottom:6px; letter-spacing:1px; }
+    </style>
+</head>
+<body>
+
+<nav class="nav">
+    <div class="nav-brand">
+        <div class="logo">⚙</div>
+        <div>
+            <h1>OPS HUB</h1>
+            <div class="version">v1.0.0 · UNIFIED DASHBOARD</div>
+        </div>
+    </div>
+    <div class="nav-tabs">
+        <button class="nav-tab active" data-target="panel-inventory">
+            <span class="tab-icon">📦</span> Material Inventory
+            <span class="tab-badge">LIVE</span>
+        </button>
+        <button class="nav-tab" data-target="panel-drug">
+            <span class="tab-icon">💊</span> Drug Run Calc
+            <span class="tab-badge">LIVE</span>
+        </button>
+
+    </div>
+    <div class="nav-status">
+        <div class="status-dot">SYSTEM ONLINE</div>
+        <div class="nav-time" id="navClock">--:--:--</div>
+        <button class="backup-btn" id="openBackupBtn">💾 Backup</button>
+    </div>
+</nav>
+
+<main class="main">
+    <div class="tool-panel active" id="panel-inventory">
+        <iframe id="inventoryFrame" title="Material Inventory Tracker"
+            sandbox="allow-scripts allow-same-origin allow-forms"
+            srcdoc="<!DOCTYPE html>
+<html lang=&quot;en&quot;>
+<head>
+    <meta charset=&quot;UTF-8&quot;>
+    <meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot;>
+    <title>Material Inventory Tracker</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --bg-primary:#ffffff; --bg-secondary:#f8f9fa;
+            --grad-a:#667eea; --grad-b:#764ba2;
+            --text-primary:#333; --text-secondary:#666;
+            --border:#e0e0e0; --hover:#f5f5f5;
+            --input-bg:#fff; --input-border:#ddd;
+            --shadow:rgba(0,0,0,0.3); --muted:#999;
+        }
+        [data-theme=&quot;dark&quot;] {
+            --bg-primary:#1e1e1e; --bg-secondary:#2d2d2d;
+            --grad-a:#4a5568; --grad-b:#2d3748;
+            --text-primary:#e0e0e0; --text-secondary:#a0a0a0;
+            --border:#404040; --hover:#3a3a3a;
+            --input-bg:#2d2d2d; --input-border:#505050;
+            --shadow:rgba(0,0,0,0.6); --muted:#666;
+        }
+        body { font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif; background:linear-gradient(135deg,var(--grad-a),var(--grad-b)); min-height:100vh; padding:20px; transition:all .3s; }
+        .container { max-width:1200px; margin:0 auto; background:var(--bg-primary); border-radius:15px; box-shadow:0 20px 60px var(--shadow); overflow:hidden; }
+        .header { background:linear-gradient(135deg,var(--grad-a),var(--grad-b)); color:#fff; padding:30px; text-align:center; position:relative; }
+        .header h1 { font-size:2.2em; margin-bottom:8px; }
+        .header p { opacity:.9; }
+        .theme-btn { position:absolute; top:20px; right:20px; background:rgba(255,255,255,.2); border:none; color:#fff; padding:8px 14px; border-radius:8px; cursor:pointer; font-size:1.1em; }
+        .theme-btn:hover { background:rgba(255,255,255,.3); }
+
+        /* TABS */
+        .tabs { display:flex; background:var(--bg-secondary); border-bottom:2px solid var(--border); }
+        .tab { flex:1; padding:16px 8px; text-align:center; cursor:pointer; font-weight:600; color:var(--text-secondary); border-bottom:3px solid transparent; transition:all .2s; display:flex; flex-direction:column; align-items:center; gap:6px; }
+        .tab:hover { background:var(--hover); }
+        .tab.active { color:#667eea; border-bottom-color:#667eea; background:var(--bg-primary); }
+        .tab-icon { font-size:1.6em; line-height:1; display:block; }
+        .tab-label { font-size:.95em; display:block; }
+
+        /* CONTENT */
+        .content { padding:28px; background:var(--bg-primary); }
+        .tab-pane { display:none; }
+        .tab-pane.active { display:block; }
+
+        /* STATS */
+        .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:16px; margin-bottom:24px; }
+        .stat-card { background:linear-gradient(135deg,var(--grad-a),var(--grad-b)); color:#fff; padding:18px; border-radius:10px; text-align:center; }
+        .stat-card h3 { font-size:.85em; opacity:.9; margin-bottom:8px; }
+        .stat-card p { font-size:1.9em; font-weight:700; }
+
+        /* FORM PANELS */
+        .panel { background:var(--bg-secondary); padding:22px; border-radius:10px; margin-bottom:24px; }
+        .panel h2 { color:var(--text-primary); margin-bottom:18px; font-size:1.3em; }
+        .panel-header-row { display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; }
+
+        /* GRID LAYOUTS */
+        .grid-4 { display:grid; grid-template-columns:2fr 1fr 1fr auto; gap:14px; align-items:end; }
+        .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px; }
+
+        /* FORM ELEMENTS */
+        .fg { display:flex; flex-direction:column; }
+        .fg label { margin-bottom:5px; color:var(--text-secondary); font-weight:600; font-size:.88em; }
+        .fg input, .fg select, select, input[type=text], input[type=number], input[type=tel] {
+            padding:11px 12px; border:2px solid var(--border); border-radius:8px;
+            font-size:.95em; background:var(--input-bg); color:var(--text-primary);
+            transition:border-color .2s; width:100%;
+        }
+        .fg input:focus, .fg select:focus { outline:none; border-color:#667eea; }
+        [data-theme=&quot;dark&quot;] input, [data-theme=&quot;dark&quot;] select { background:var(--input-bg); border-color:var(--input-border); color:var(--text-primary); }
+
+        /* BUTTONS */
+        .btn { padding:11px 24px; border:none; border-radius:8px; font-size:.95em; cursor:pointer; font-weight:600; transition:all .2s; }
+        .btn-primary { background:linear-gradient(135deg,#667eea,#764ba2); color:#fff; }
+        .btn-primary:hover { transform:translateY(-2px); box-shadow:0 5px 15px rgba(102,126,234,.4); }
+        .btn-green  { background:#4CAF50; color:#fff; padding:8px 14px; font-size:.88em; }
+        .btn-green:hover  { background:#43a047; }
+        .btn-blue   { background:#2196F3; color:#fff; padding:8px 14px; font-size:.88em; }
+        .btn-blue:hover   { background:#1976d2; }
+        .btn-red    { background:#f44336; color:#fff; padding:8px 14px; font-size:.88em; }
+        .btn-red:hover    { background:#d32f2f; }
+        .btn-grey   { background:#9e9e9e; color:#fff; padding:8px 14px; font-size:.88em; }
+        .btn-grey:hover   { background:#757575; }
+        .btn-deposit { background:linear-gradient(135deg,#43a047,#1b5e20); color:#fff; }
+        .btn-deposit:hover { transform:translateY(-2px); box-shadow:0 5px 15px rgba(67,160,71,.4); }
+
+        /* TABLE */
+        .tbl { width:100%; border-collapse:collapse; margin-top:8px; }
+        .tbl thead { background:linear-gradient(135deg,var(--grad-a),var(--grad-b)); color:#fff; }
+        .tbl th { padding:13px 14px; text-align:left; font-weight:600; }
+        .tbl td { padding:13px 14px; border-bottom:1px solid var(--border); color:var(--text-primary); }
+        .tbl tbody tr:hover { background:var(--hover); }
+        .tbl .actions { display:flex; gap:8px; }
+        .edit-input { padding:7px 9px; border:2px solid #667eea; border-radius:5px; background:var(--input-bg); color:var(--text-primary); width:100%; font-size:.9em; }
+        .qty-low { color:#f44336; font-weight:700; }
+        .qty-out { color:#ff5252; font-weight:700; background:rgba(255,82,82,.12); padding:2px 7px; border-radius:4px; border:1px solid rgba(255,82,82,.3); }
+
+        /* SALE / RECIPE ROWS */
+        .item-row { display:grid; grid-template-columns:2fr 1fr 1fr auto; gap:10px; align-items:center; margin-bottom:8px; padding:10px; background:var(--bg-primary); border-radius:6px; border:1px solid var(--border); }
+        .sale-total { text-align:right; font-size:1.2em; font-weight:700; color:#667eea; margin-top:10px; padding-top:10px; border-top:2px solid var(--border); }
+
+        /* DEPOSIT ROWS */
+        .deposit-row { display:grid; grid-template-columns:2fr 1fr 1fr auto; gap:12px; align-items:end; margin-bottom:10px; padding:12px; background:var(--bg-primary); border-radius:8px; border:1px solid var(--border); }
+        .avail-box { padding:11px 12px; border:2px solid var(--border); border-radius:8px; background:var(--input-bg); color:var(--text-secondary); font-size:.9em; min-height:44px; display:flex; align-items:center; }
+        .avail-box.ok  { color:#4CAF50; border-color:#4CAF50; font-weight:600; }
+        .avail-box.bad { color:#f44336; border-color:#f44336; font-weight:600; }
+        [data-theme=&quot;dark&quot;] .deposit-row { background:var(--bg-secondary); }
+        [data-theme=&quot;dark&quot;] .avail-box   { background:var(--input-bg); }
+
+        /* EMPTY STATE */
+        .empty { text-align:center; padding:50px 20px; color:var(--muted); }
+        .empty svg { width:100px; height:100px; opacity:.4; margin-bottom:16px; }
+        .empty h3 { color:var(--text-primary); margin-bottom:6px; }
+
+        /* DRAG */
+        .drag-handle { cursor:grab; color:var(--muted); margin-right:8px; user-select:none; }
+        .dragging { opacity:.4; }
+        .drag-over { border-top:3px solid #667eea; }
+
+        /* FEEDBACK */
+        .feedback { display:none; font-size:.88em; font-weight:600; color:#4CAF50; margin-left:12px; }
+
+
+        /* ── DEPOSIT TRIGGER BUTTON ── */
+        .btn-deposit-trigger {
+            background: #43a047;
+            color: #fff;
+            padding: 7px 16px;
+            font-size: .85em;
+            border-radius: 7px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all .2s;
+        }
+        .btn-deposit-trigger:hover { background:#2e7d32; transform:translateY(-1px); box-shadow:0 4px 12px rgba(67,160,71,.35); }
+
+        /* ── DEPOSIT MODAL ── */
+        #depositOverlay.open { display:flex !important; }
+        .deposit-row {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr auto;
+            gap: 10px;
+            align-items: end;
+            margin-bottom: 10px;
+            padding: 12px;
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+        .avail-box {
+            padding: 10px 12px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            background: var(--input-bg);
+            color: var(--text-secondary);
+            font-size: .88em;
+            min-height: 42px;
+            display: flex;
+            align-items: center;
+        }
+        .avail-box.ok  { color:#43a047; border-color:#43a047; font-weight:600; }
+        .avail-box.bad { color:#f44336; border-color:#f44336; font-weight:600; }
+        [data-theme=&quot;dark&quot;] .deposit-row { background:var(--bg-primary); }
+
+
+        /* ── CUSTOMER CARDS ── */
+        .customer-card {
+            background: var(--bg-primary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            transition: transform .15s, box-shadow .15s;
+        }
+        .customer-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(102,126,234,.15);
+        }
+        .customer-card-header {
+            background: linear-gradient(135deg, var(--grad-a), var(--grad-b));
+            padding: 16px 18px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .customer-avatar {
+            width: 42px; height: 42px;
+            border-radius: 50%;
+            background: rgba(255,255,255,.25);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.2em; font-weight: 700; color: #fff;
+            flex-shrink: 0;
+        }
+        .customer-card-name {
+            color: #fff;
+            font-weight: 700;
+            font-size: 1em;
+            line-height: 1.2;
+        }
+        .customer-card-phone {
+            color: rgba(255,255,255,.75);
+            font-size: .82em;
+            margin-top: 2px;
+        }
+        .customer-card-body {
+            padding: 14px 18px;
+        }
+        .customer-stat-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+        .customer-stat {
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            padding: 10px 12px;
+            text-align: center;
+        }
+        .customer-stat-label {
+            font-size: .72em;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: .05em;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        .customer-stat-value {
+            font-size: 1.1em;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+        .customer-stat-value.money { color: #667eea; }
+        .customer-items-label {
+            font-size: .75em;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: .05em;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+        .customer-item-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: rgba(102,126,234,.1);
+            border: 1px solid rgba(102,126,234,.25);
+            border-radius: 20px;
+            padding: 3px 10px;
+            font-size: .78em;
+            color: var(--text-primary);
+            margin: 2px;
+        }
+        .customer-item-pill .pill-count {
+            background: #667eea;
+            color: #fff;
+            border-radius: 10px;
+            padding: 1px 6px;
+            font-size: .75em;
+            font-weight: 700;
+        }
+        [data-theme=&quot;dark&quot;] .customer-card { background: var(--bg-secondary); }
+        [data-theme=&quot;dark&quot;] .customer-stat { background: var(--bg-primary); }
+
+        @media(max-width:768px){ .grid-4,.deposit-row,.item-row{ grid-template-columns:1fr; } }
+    </style>
+</head>
+<body>
+<div class=&quot;container&quot;>
+
+    <!-- HEADER -->
+    <div class=&quot;header&quot;>
+        <button class=&quot;theme-btn&quot; id=&quot;themeBtn&quot;>🌙</button>
+        <h1>📦 Material Inventory Tracker</h1>
+        <p>Manage your materials, quantities, and sales</p>
+    </div>
+
+    <!-- TABS -->
+    <div class=&quot;tabs&quot;>
+        <div class=&quot;tab active&quot; data-tab=&quot;inventory&quot;><span class=&quot;tab-icon&quot;>📦</span><span class=&quot;tab-label&quot;>Inventory</span></div>
+        <div class=&quot;tab&quot; data-tab=&quot;sales&quot;><span class=&quot;tab-icon&quot;>💰</span><span class=&quot;tab-label&quot;>Sales</span></div>
+        <div class=&quot;tab&quot; data-tab=&quot;crafting&quot;><span class=&quot;tab-icon&quot;>🔨</span><span class=&quot;tab-label&quot;>Crafting</span></div>
+        <div class=&quot;tab&quot; data-tab=&quot;depositlog&quot;><span class=&quot;tab-icon&quot;>📋</span><span class=&quot;tab-label&quot;>Deposit Log</span></div>
+        <div class=&quot;tab&quot; data-tab=&quot;customers&quot;><span class=&quot;tab-icon&quot;>👥</span><span class=&quot;tab-label&quot;>Customers</span></div>
+    </div>
+
+    <div class=&quot;content&quot;>
+
+        <!-- ══════════════ INVENTORY TAB ══════════════ -->
+        <div id=&quot;pane-inventory&quot; class=&quot;tab-pane active&quot;>
+
+            <div class=&quot;stats&quot;>
+                <div class=&quot;stat-card&quot;><h3>Total Items</h3><p id=&quot;totalItems&quot;>0</p></div>
+                <div class=&quot;stat-card&quot;><h3>Total Quantity</h3><p id=&quot;totalQty&quot;>0</p></div>
+                <div class=&quot;stat-card&quot;><h3>Total Value</h3><p id=&quot;totalVal&quot;>$0.00</p></div>
+            </div>
+
+            <!-- ADD MATERIAL -->
+            <div class=&quot;panel&quot;>
+                <h2>➕ Add New Material</h2>
+                <div class=&quot;grid-4&quot;>
+                    <div class=&quot;fg&quot;><label>Material Name</label><input type=&quot;text&quot; id=&quot;matName&quot; placeholder=&quot;e.g. Steel Sheet&quot;></div>
+                    <div class=&quot;fg&quot;><label>Quantity</label><input type=&quot;number&quot; id=&quot;matQty&quot; placeholder=&quot;0&quot; min=&quot;0&quot;></div>
+                    <div class=&quot;fg&quot;><label>Sale Price ($)</label><input type=&quot;number&quot; id=&quot;matPrice&quot; placeholder=&quot;0.00&quot; min=&quot;0&quot; step=&quot;0.01&quot;></div>
+                    <button class=&quot;btn btn-primary&quot; id=&quot;addMatBtn&quot;>Add Material</button>
+                </div>
+            </div>
+
+            <!-- DEPOSIT BUTTON + TABLE HEADER -->
+            <div style=&quot;display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;&quot;>
+                <h3 style=&quot;color:var(--text-secondary);font-size:.85em;letter-spacing:.05em;font-weight:600;text-transform:uppercase;&quot;>Current Stock</h3>
+                <button class=&quot;btn btn-deposit-trigger&quot; id=&quot;openDepositBtn&quot;>📥 Deposit Items</button>
+            </div>
+
+            <!-- INVENTORY TABLE -->
+            <div id=&quot;invTable&quot;>
+                <table class=&quot;tbl&quot;>
+                    <thead><tr><th>Material Name</th><th>Quantity</th><th>Sale Price</th><th>Total Value</th><th>Actions</th></tr></thead>
+                    <tbody id=&quot;invBody&quot;></tbody>
+                </table>
+            </div>
+            <div id=&quot;invEmpty&quot; class=&quot;empty&quot; style=&quot;display:none&quot;>
+                <svg xmlns=&quot;http://www.w3.org/2000/svg&quot; fill=&quot;none&quot; viewBox=&quot;0 0 24 24&quot; stroke=&quot;currentColor&quot;><path stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; stroke-width=&quot;2&quot; d=&quot;M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4&quot;/></svg>
+                <h3>No materials yet</h3><p>Add your first material above</p>
+            </div>
+
+            <!-- DEPOSIT MODAL TRIGGER -->
+
+        </div><!-- end inventory pane -->
+
+        <!-- ══════════════ SALES TAB ══════════════ -->
+        <div id=&quot;pane-sales&quot; class=&quot;tab-pane&quot;>
+
+            <div class=&quot;stats&quot;>
+                <div class=&quot;stat-card&quot;><h3>Total Sales</h3><p id=&quot;totalSales&quot;>0</p></div>
+                <div class=&quot;stat-card&quot;><h3>Total Revenue</h3><p id=&quot;totalRev&quot;>$0.00</p></div>
+                <div class=&quot;stat-card&quot;><h3>Items Sold</h3><p id=&quot;itemsSold&quot;>0</p></div>
+            </div>
+
+            <div class=&quot;panel&quot;>
+                <h2>➕ Record New Sale</h2>
+                <div class=&quot;grid-2&quot;>
+                    <div class=&quot;fg&quot;><label>Customer Name</label><input type=&quot;text&quot; id=&quot;custName&quot; placeholder=&quot;e.g. John Smith&quot;></div>
+                    <div class=&quot;fg&quot;><label>Phone Number</label><input type=&quot;tel&quot; id=&quot;custPhone&quot; placeholder=&quot;(555) 123-4567&quot;></div>
+                </div>
+                <div id=&quot;saleRows&quot;></div>
+                <button class=&quot;btn btn-green&quot; id=&quot;addSaleRowBtn&quot; style=&quot;margin-bottom:14px;&quot;>+ Add Item</button>
+                <div class=&quot;sale-total&quot;>Total: $<span id=&quot;saleTotal&quot;>0.00</span></div>
+                <button class=&quot;btn btn-primary&quot; id=&quot;recordSaleBtn&quot; style=&quot;width:100%;margin-top:14px;&quot;>Record Sale</button>
+            </div>
+
+            <div id=&quot;salesTable&quot;>
+                <table class=&quot;tbl&quot;>
+                    <thead><tr><th>Date</th><th>Customer</th><th>Phone</th><th>Items</th><th>Total</th><th>Actions</th></tr></thead>
+                    <tbody id=&quot;salesBody&quot;></tbody>
+                </table>
+            </div>
+            <div id=&quot;salesEmpty&quot; class=&quot;empty&quot; style=&quot;display:none&quot;>
+                <svg xmlns=&quot;http://www.w3.org/2000/svg&quot; fill=&quot;none&quot; viewBox=&quot;0 0 24 24&quot; stroke=&quot;currentColor&quot;><path stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; stroke-width=&quot;2&quot; d=&quot;M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z&quot;/></svg>
+                <h3>No sales yet</h3><p>Record your first sale above</p>
+            </div>
+
+        </div><!-- end sales pane -->
+
+        <!-- ══════════════ CRAFTING TAB ══════════════ -->
+        <div id=&quot;pane-crafting&quot; class=&quot;tab-pane&quot;>
+
+            <div class=&quot;stats&quot;>
+                <div class=&quot;stat-card&quot;><h3>Total Recipes</h3><p id=&quot;totalRecipes&quot;>0</p></div>
+                <div class=&quot;stat-card&quot;><h3>Items Crafted</h3><p id=&quot;itemsCrafted&quot;>0</p></div>
+                <div class=&quot;stat-card&quot;><h3>Craft Value</h3><p id=&quot;craftVal&quot;>$0.00</p></div>
+            </div>
+
+            <div class=&quot;panel&quot;>
+                <h2 id=&quot;recipeTitle&quot;>➕ Create New Recipe</h2>
+                <div class=&quot;grid-2&quot; style=&quot;margin-bottom:14px;&quot;>
+                    <div class=&quot;fg&quot; style=&quot;grid-column:1/-1&quot;><label>Recipe Name</label><input type=&quot;text&quot; id=&quot;recipeName&quot; placeholder=&quot;e.g. Steel Frame&quot;></div>
+                    <div class=&quot;fg&quot;><label>Qty Produced</label><input type=&quot;number&quot; id=&quot;recipeQty&quot; value=&quot;1&quot; min=&quot;1&quot;></div>
+                    <div class=&quot;fg&quot;><label>Sale Price ($)</label><input type=&quot;number&quot; id=&quot;recipeSalePrice&quot; placeholder=&quot;0.00&quot; min=&quot;0&quot; step=&quot;0.01&quot;></div>
+                </div>
+                <label style=&quot;font-weight:600;color:var(--text-secondary);font-size:.88em;display:block;margin-bottom:8px;&quot;>REQUIRED MATERIALS</label>
+                <div id=&quot;recipeRows&quot;></div>
+                <button class=&quot;btn btn-green&quot; id=&quot;addRecipeRowBtn&quot; style=&quot;margin-bottom:14px;&quot;>+ Add Material</button>
+                <div class=&quot;sale-total&quot;>Cost: $<span id=&quot;recipeCost&quot;>0.00</span></div>
+                <div style=&quot;display:flex;gap:10px;margin-top:14px;&quot;>
+                    <button class=&quot;btn btn-primary&quot; id=&quot;saveRecipeBtn&quot; style=&quot;flex:1&quot;>Save Recipe</button>
+                    <button class=&quot;btn btn-grey&quot; id=&quot;cancelRecipeBtn&quot; style=&quot;flex:1;display:none&quot;>Cancel</button>
+                </div>
+            </div>
+
+            <div id=&quot;recipesTable&quot; style=&quot;margin-bottom:28px;&quot;>
+                <h2 style=&quot;color:var(--text-primary);margin-bottom:12px;&quot;>📋 Saved Recipes</h2>
+                <table class=&quot;tbl&quot;>
+                    <thead><tr><th>Name</th><th>Materials</th><th>Cost</th><th>Sale Price</th><th>Profit</th><th>Actions</th></tr></thead>
+                    <tbody id=&quot;recipesBody&quot;></tbody>
+                </table>
+            </div>
+            <div id=&quot;recipesEmpty&quot; class=&quot;empty&quot; style=&quot;display:none&quot;>
+                <svg xmlns=&quot;http://www.w3.org/2000/svg&quot; fill=&quot;none&quot; viewBox=&quot;0 0 24 24&quot; stroke=&quot;currentColor&quot;><path stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; stroke-width=&quot;2&quot; d=&quot;M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z&quot;/></svg>
+                <h3>No recipes yet</h3><p>Create your first recipe above</p>
+            </div>
+
+            <div class=&quot;panel&quot;>
+                <h2>🔨 Craft Items</h2>
+                <div class=&quot;grid-2&quot;>
+                    <div class=&quot;fg&quot;><label>Select Recipe</label><select id=&quot;craftRecipeSel&quot;></select></div>
+                    <div class=&quot;fg&quot;><label>Quantity to Craft</label><input type=&quot;number&quot; id=&quot;craftQty&quot; value=&quot;1&quot; min=&quot;1&quot;></div>
+                </div>
+                <div id=&quot;craftPreview&quot; style=&quot;display:none;background:var(--bg-secondary);padding:16px;border-radius:8px;margin-top:14px;&quot;>
+                    <strong style=&quot;color:var(--text-primary)&quot;>Crafting Preview:</strong>
+                    <div id=&quot;craftPreviewContent&quot; style=&quot;margin-top:10px;&quot;></div>
+                    <div class=&quot;sale-total&quot;>Cost: $<span id=&quot;craftPreviewCost&quot;>0.00</span></div>
+                </div>
+                <button class=&quot;btn btn-primary&quot; id=&quot;craftItemBtn&quot; style=&quot;width:100%;margin-top:14px;&quot;>Craft Item</button>
+            </div>
+
+            <div style=&quot;margin-top:24px;&quot;>
+                <h2 style=&quot;color:var(--text-primary);margin-bottom:12px;&quot;>📜 Crafting History</h2>
+                <table class=&quot;tbl&quot;>
+                    <thead><tr><th>Date</th><th>Recipe</th><th>Qty</th><th>Materials Used</th><th>Cost</th></tr></thead>
+                    <tbody id=&quot;craftHistBody&quot;></tbody>
+                </table>
+            </div>
+            <div id=&quot;craftHistEmpty&quot; class=&quot;empty&quot; style=&quot;display:none&quot;>
+                <h3>No crafting history yet</h3><p>Craft your first item to see it here</p>
+            </div>
+
+        </div><!-- end crafting pane -->
+
+        <!-- ══════════════ DEPOSIT LOG TAB ══════════════ -->
+        <div id=&quot;pane-depositlog&quot; class=&quot;tab-pane&quot;>
+
+            <div class=&quot;stats&quot;>
+                <div class=&quot;stat-card&quot;><h3>Total Deposits</h3><p id=&quot;totalDeposits&quot;>0</p></div>
+                <div class=&quot;stat-card&quot;><h3>Items Deposited</h3><p id=&quot;totalDepositedQty&quot;>0</p></div>
+                <div class=&quot;stat-card&quot;><h3>Last Deposit</h3><p id=&quot;lastDepositDate&quot; style=&quot;font-size:1em;padding-top:6px;&quot;>—</p></div>
+            </div>
+
+            <div style=&quot;display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;&quot;>
+                <h2 style=&quot;color:var(--text-primary);&quot;>📋 Deposit History</h2>
+                <button class=&quot;btn btn-red&quot; id=&quot;clearDepositLogBtn&quot; style=&quot;padding:7px 16px;font-size:.85em;&quot;>🗑 Clear All</button>
+            </div>
+
+            <div id=&quot;depositLogTable&quot;>
+                <table class=&quot;tbl&quot;>
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Time</th>
+                            <th>Items Deposited</th>
+                            <th>Total Qty</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id=&quot;depositLogBody&quot;></tbody>
+                </table>
+            </div>
+            <div id=&quot;depositLogEmpty&quot; class=&quot;empty&quot; style=&quot;display:none;&quot;>
+                <svg xmlns=&quot;http://www.w3.org/2000/svg&quot; fill=&quot;none&quot; viewBox=&quot;0 0 24 24&quot; stroke=&quot;currentColor&quot;><path stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; stroke-width=&quot;2&quot; d=&quot;M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2&quot;/></svg>
+                <h3>No deposits yet</h3>
+                <p>Use the 📥 Deposit Items button on the Inventory tab to get started</p>
+            </div>
+
+        </div><!-- end depositlog pane -->
+
+        <!-- ══════════════ CUSTOMERS TAB ══════════════ -->
+        <div id=&quot;pane-customers&quot; class=&quot;tab-pane&quot;>
+
+            <div class=&quot;stats&quot;>
+                <div class=&quot;stat-card&quot;><h3>Total Customers</h3><p id=&quot;totalCustomers&quot;>0</p></div>
+                <div class=&quot;stat-card&quot;><h3>Total Revenue</h3><p id=&quot;custTotalRevenue&quot;>$0.00</p></div>
+                <div class=&quot;stat-card&quot;><h3>Avg Spend / Customer</h3><p id=&quot;custAvgSpend&quot;>$0.00</p></div>
+            </div>
+
+            <!-- Search -->
+            <div style=&quot;margin-bottom:18px;display:flex;gap:12px;align-items:center;&quot;>
+                <div class=&quot;fg&quot; style=&quot;flex:1;&quot;>
+                    <input type=&quot;text&quot; id=&quot;customerSearch&quot; placeholder=&quot;🔍  Search by name or phone...&quot; style=&quot;padding:11px 14px;border-radius:8px;&quot;>
+                </div>
+                <div class=&quot;fg&quot;>
+                    <select id=&quot;customerSort&quot; style=&quot;padding:11px 14px;border-radius:8px;&quot;>
+                        <option value=&quot;spent-desc&quot;>Highest Spent</option>
+                        <option value=&quot;spent-asc&quot;>Lowest Spent</option>
+                        <option value=&quot;purchases-desc&quot;>Most Purchases</option>
+                        <option value=&quot;name-asc&quot;>Name A–Z</option>
+                        <option value=&quot;name-desc&quot;>Name Z–A</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Customer Cards Grid -->
+            <div id=&quot;customerGrid&quot; style=&quot;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;&quot;></div>
+
+            <!-- Empty state -->
+            <div id=&quot;customerEmpty&quot; class=&quot;empty&quot; style=&quot;display:none;&quot;>
+                <svg xmlns=&quot;http://www.w3.org/2000/svg&quot; fill=&quot;none&quot; viewBox=&quot;0 0 24 24&quot; stroke=&quot;currentColor&quot;><path stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; stroke-width=&quot;2&quot; d=&quot;M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z&quot;/></svg>
+                <h3>No customers yet</h3>
+                <p>Customers will appear here once sales are recorded</p>
+            </div>
+
+        </div><!-- end customers pane -->
+
+    </div><!-- end content -->
+</div><!-- end container -->
+
+<script>
+const App = {
+    inv: [], sales: [], recipes: [], craftHist: [],
+    editId: null, editRecipeId: null,
+
+    init() {
+        this.load();
+        // theme
+        const t = localStorage.getItem('inv_theme') || 'light';
+        document.documentElement.setAttribute('data-theme', t);
+        document.getElementById('themeBtn').textContent = t === 'dark' ? '☀️' : '🌙';
+
+        // Tab switching
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+                tab.classList.add('active');
+                document.getElementById('pane-' + tab.dataset.tab).classList.add('active');
+            });
+        });
+
+        // Theme toggle
+        document.getElementById('themeBtn').addEventListener('click', () => {
+            const cur = document.documentElement.getAttribute('data-theme');
+            const nxt = cur === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', nxt);
+            localStorage.setItem('inv_theme', nxt);
+            document.getElementById('themeBtn').textContent = nxt === 'dark' ? '☀️' : '🌙';
+        });
+
+        // Inventory
+        document.getElementById('addMatBtn').addEventListener('click', () => this.addMaterial());
+        document.getElementById('invBody').addEventListener('click', e => {
+            const b = e.target.closest('button[data-action]'); if (!b) return;
+            const id = +b.dataset.id;
+            if (b.dataset.action === 'edit') { this.editId = id; this.renderInv(); }
+            else if (b.dataset.action === 'delete') this.deleteMat(id);
+            else if (b.dataset.action === 'save') this.saveMat(id);
+            else if (b.dataset.action === 'cancel') { this.editId = null; this.renderInv(); }
+        });
+
+        // Deposit modal
+        document.getElementById('openDepositBtn').addEventListener('click', () => this.openDepositModal());
+        document.getElementById('closeDepositBtn').addEventListener('click', () => this.closeDepositModal());
+        document.getElementById('cancelDepositBtn').addEventListener('click', () => this.closeDepositModal());
+        document.getElementById('depositOverlay').addEventListener('click', e => { if (e.target === document.getElementById('depositOverlay')) this.closeDepositModal(); });
+        document.getElementById('addDepositRowBtn').addEventListener('click', () => this.addDepositRow());
+        document.getElementById('depositAllBtn').addEventListener('click', () => this.depositAll());
+        document.getElementById('depositRows').addEventListener('click', e => {
+            if (e.target.classList.contains('remove-dep-row')) {
+                if (document.querySelectorAll('.deposit-row').length > 1) e.target.closest('.deposit-row').remove();
+                else alert('Must have at least one row.');
+            }
+        });
+        document.getElementById('depositRows').addEventListener('change', e => {
+            if (e.target.classList.contains('dep-sel')) this.refreshAvail(e.target);
+        });
+        document.getElementById('depositRows').addEventListener('input', e => {
+            if (e.target.classList.contains('dep-qty')) {
+                const sel = e.target.closest('.deposit-row').querySelector('.dep-sel');
+                if (sel) this.refreshAvail(sel);
+            }
+        });
+
+        // Deposit log events
+        document.getElementById('depositLogBody').addEventListener('click', e => {
+            const b = e.target.closest('button[data-action=&quot;del-deposit&quot;]');
+            if (b) this.deleteDepositEntry(+b.dataset.id);
+        });
+        document.getElementById('clearDepositLogBtn').addEventListener('click', () => this.clearDepositLog());
+
+        // Customers live search &amp; sort
+        document.getElementById('customerSearch').addEventListener('input',  () => this.renderCustomers());
+        document.getElementById('customerSort').addEventListener('change', () => this.renderCustomers());
+
+        // Sales
+        document.getElementById('addSaleRowBtn').addEventListener('click', () => this.addSaleRow());
+        document.getElementById('recordSaleBtn').addEventListener('click', () => this.recordSale());
+        document.getElementById('saleRows').addEventListener('click', e => {
+            if (e.target.classList.contains('remove-sale-row') &amp;&amp; document.querySelectorAll('#saleRows .item-row').length > 1)
+                e.target.closest('.item-row').remove(), this.calcSaleTotal();
+        });
+        document.getElementById('saleRows').addEventListener('change', e => {
+            if (e.target.classList.contains('sale-sel')) this.updateSalePrice(e.target);
+        });
+        document.getElementById('saleRows').addEventListener('input', e => {
+            if (e.target.classList.contains('sale-qty-inp') || e.target.classList.contains('sale-price-inp')) this.calcSaleTotal();
+        });
+        document.getElementById('salesBody').addEventListener('click', e => {
+            const b = e.target.closest('button[data-action]'); if (!b) return;
+            if (b.dataset.action === 'del-sale') this.deleteSale(+b.dataset.id);
+        });
+
+        // Recipes
+        document.getElementById('addRecipeRowBtn').addEventListener('click', () => this.addRecipeRow());
+        document.getElementById('saveRecipeBtn').addEventListener('click', () => this.saveRecipe());
+        document.getElementById('cancelRecipeBtn').addEventListener('click', () => this.cancelRecipeEdit());
+        document.getElementById('recipeRows').addEventListener('click', e => {
+            if (e.target.classList.contains('remove-recipe-row') &amp;&amp; document.querySelectorAll('#recipeRows .item-row').length > 1)
+                e.target.closest('.item-row').remove(), this.calcRecipeCost();
+        });
+        document.getElementById('recipeRows').addEventListener('change', () => this.calcRecipeCost());
+        document.getElementById('recipeRows').addEventListener('input', () => this.calcRecipeCost());
+        document.getElementById('recipesBody').addEventListener('click', e => {
+            const b = e.target.closest('button[data-action]'); if (!b) return;
+            const id = +b.dataset.id;
+            if (b.dataset.action === 'edit-recipe') this.editRecipe(id);
+            else if (b.dataset.action === 'del-recipe') this.deleteRecipe(id);
+        });
+
+        // Craft
+        document.getElementById('craftRecipeSel').addEventListener('change', () => this.updateCraftPreview());
+        document.getElementById('craftQty').addEventListener('input', () => this.updateCraftPreview());
+        document.getElementById('craftItemBtn').addEventListener('click', () => this.craftItem());
+
+        this.render();
+
+        // Live sync: re-read inventory whenever another frame (e.g. Drug Run Calc) writes to inv_materials
+        window.addEventListener('storage', (e) => {
+            if (e.key === 'inv_materials') {
+                try {
+                    this.inv = JSON.parse(e.newValue || '[]');
+                    this.renderInv();
+                    this.fillMatSelects();
+                    this.fillDepositSelects();
+                    this.fillCraftRecipeSel();
+                } catch(err) {}
+            }
+        });
+    },
+
+    load() {
+        this.inv        = JSON.parse(localStorage.getItem('inv_materials')  || '[]');
+        this.sales      = JSON.parse(localStorage.getItem('inv_sales')      || '[]');
+        this.recipes    = JSON.parse(localStorage.getItem('inv_recipes')    || '[]');
+        this.craftHist  = JSON.parse(localStorage.getItem('inv_craft')      || '[]');
+        this.depositLog = JSON.parse(localStorage.getItem('inv_depositLog') || '[]');
+    },
+    save() {
+        localStorage.setItem('inv_materials',  JSON.stringify(this.inv));
+        localStorage.setItem('inv_sales',      JSON.stringify(this.sales));
+        localStorage.setItem('inv_recipes',    JSON.stringify(this.recipes));
+        localStorage.setItem('inv_craft',      JSON.stringify(this.craftHist));
+        localStorage.setItem('inv_depositLog', JSON.stringify(this.depositLog));
+    },
+
+    render() {
+        this.renderInv();
+        this.renderSales();
+        this.renderRecipes();
+        this.renderCraftHist();
+        this.renderDepositLog();
+        this.renderCustomers();
+        this.fillMatSelects();
+        this.fillDepositSelects();
+        this.fillCraftRecipeSel();
+        this.calcSaleTotal();
+    },
+
+    // ─────────── INVENTORY ───────────
+    addMaterial() {
+        const name = document.getElementById('matName').value.trim();
+        if (!name) { alert('Enter a material name.'); return; }
+        this.inv.push({ id: Date.now(), name, quantity: +document.getElementById('matQty').value || 0, salePrice: +document.getElementById('matPrice').value || 0 });
+        ['matName','matQty','matPrice'].forEach(id => document.getElementById(id).value = '');
+        this.save(); this.render();
+    },
+    deleteMat(id) {
+        if (!confirm('Delete this material?')) return;
+        this.inv = this.inv.filter(i => i.id !== id);
+        this.save(); this.render();
+    },
+    saveMat(id) {
+        const row = document.getElementById('row-' + id);
+        const name = row.querySelector('.edit-name').value.trim();
+        if (!name) { alert('Name cannot be empty.'); return; }
+        const m = this.inv.find(i => i.id === id);
+        m.name = name;
+        m.quantity = +row.querySelector('.edit-qty').value || 0;
+        m.salePrice = +row.querySelector('.edit-price').value || 0;
+        this.editId = null; this.save(); this.render();
+    },
+    renderInv() {
+        const tbody = document.getElementById('invBody');
+        const empty = document.getElementById('invEmpty');
+        const table = document.getElementById('invTable');
+        if (!this.inv.length) { table.style.display = 'none'; empty.style.display = 'block'; this.updateInvStats(); return; }
+        table.style.display = ''; empty.style.display = 'none';
+        tbody.innerHTML = '';
+        this.inv.forEach((item, i) => {
+            const tv = item.quantity * item.salePrice;
+            const qcls = item.quantity === 0 ? 'qty-out' : item.quantity < 25 ? 'qty-low' : '';
+            const row = document.createElement('tr');
+            row.id = 'row-' + item.id;
+            row.draggable = true;
+            row.dataset.index = i;
+            if (this.editId === item.id) {
+                row.innerHTML = `<td><span class=&quot;drag-handle&quot;>⋮⋮</span><input class=&quot;edit-input edit-name&quot; value=&quot;${item.name}&quot;></td><td><input class=&quot;edit-input edit-qty&quot; type=&quot;number&quot; value=&quot;${item.quantity}&quot; min=&quot;0&quot; style=&quot;width:90px&quot;></td><td><input class=&quot;edit-input edit-price&quot; type=&quot;number&quot; value=&quot;${item.salePrice}&quot; min=&quot;0&quot; step=&quot;0.01&quot; style=&quot;width:100px&quot;></td><td>$${tv.toFixed(2)}</td><td class=&quot;actions&quot;><button class=&quot;btn btn-blue&quot; data-action=&quot;save&quot; data-id=&quot;${item.id}&quot;>Save</button><button class=&quot;btn btn-grey&quot; data-action=&quot;cancel&quot; data-id=&quot;${item.id}&quot;>Cancel</button></td>`;
+            } else {
+                row.innerHTML = `<td><span class=&quot;drag-handle&quot;>⋮⋮</span>${item.name}</td><td class=&quot;${qcls}&quot;>${item.quantity}</td><td>$${item.salePrice.toFixed(2)}</td><td>$${tv.toFixed(2)}</td><td class=&quot;actions&quot;><button class=&quot;btn btn-green&quot; data-action=&quot;edit&quot; data-id=&quot;${item.id}&quot;>Edit</button><button class=&quot;btn btn-red&quot; data-action=&quot;delete&quot; data-id=&quot;${item.id}&quot;>Delete</button></td>`;
+            }
+            tbody.appendChild(row);
+        });
+        this.setupDrag();
+        this.updateInvStats();
+    },
+    updateInvStats() {
+        document.getElementById('totalItems').textContent = this.inv.length;
+        document.getElementById('totalQty').textContent   = this.inv.reduce((s,i) => s + i.quantity, 0);
+        document.getElementById('totalVal').textContent   = '$' + this.inv.reduce((s,i) => s + i.quantity * i.salePrice, 0).toFixed(2);
+    },
+    setupDrag() {
+        const tbody = document.getElementById('invBody');
+        tbody.querySelectorAll('tr').forEach(row => {
+            row.addEventListener('dragstart', () => row.classList.add('dragging'));
+            row.addEventListener('dragend',   () => { row.classList.remove('dragging'); tbody.querySelectorAll('tr').forEach(r => r.classList.remove('drag-over')); });
+            row.addEventListener('dragover',  e => { e.preventDefault(); const d = tbody.querySelector('.dragging'); if (d &amp;&amp; d !== row) row.classList.add('drag-over'); });
+            row.addEventListener('dragleave', () => row.classList.remove('drag-over'));
+            row.addEventListener('drop', e => {
+                e.preventDefault(); row.classList.remove('drag-over');
+                const d = tbody.querySelector('.dragging'); if (!d || d === row) return;
+                const fi = +d.dataset.index, ti = +row.dataset.index;
+                const item = this.inv.splice(fi, 1)[0]; this.inv.splice(ti, 0, item);
+                this.save(); this.renderInv();
+            });
+        });
+    },
+
+    // ─────────── DEPOSIT ───────────
+    openDepositModal() {
+        // Refresh selects with latest inventory then show
+        const c = document.getElementById('depositRows');
+        c.innerHTML = '';
+        c.appendChild(this.makeDepositRow());
+        document.getElementById('depositOverlay').classList.add('open');
+        document.body.style.overflow = 'hidden';
+    },
+    closeDepositModal() {
+        document.getElementById('depositOverlay').classList.remove('open');
+        document.body.style.overflow = '';
+    },
+    makeDepositRow() {
+        const row = document.createElement('div');
+        row.className = 'deposit-row';
+        row.innerHTML = `
+            <div class=&quot;fg&quot;>
+                <label>Material</label>
+                <select class=&quot;dep-sel&quot;>
+                    <option value=&quot;&quot;>Select material...</option>
+                    ${this.inv.map(i => `<option value=&quot;${i.id}&quot; data-qty=&quot;${i.quantity}&quot;>${i.name}</option>`).join('')}
+                </select>
+            </div>
+            <div class=&quot;fg&quot;>
+                <label>Qty to Deposit</label>
+                <input type=&quot;number&quot; class=&quot;dep-qty&quot; placeholder=&quot;0&quot; min=&quot;1&quot;>
+            </div>
+            <div class=&quot;fg&quot;>
+                <label>Available</label>
+                <div class=&quot;avail-box&quot;>—</div>
+            </div>
+            <button class=&quot;btn btn-red remove-dep-row&quot; style=&quot;margin-top:22px;padding:8px 12px;&quot;>✕</button>
+        `;
+        return row;
+    },
+    addDepositRow() {
+        document.getElementById('depositRows').appendChild(this.makeDepositRow());
+    },
+    fillDepositSelects() {
+        // Update any open deposit selects if modal is visible
+        document.querySelectorAll('.dep-sel').forEach(sel => {
+            const cv = sel.value;
+            sel.innerHTML = '<option value=&quot;&quot;>Select material...</option>' +
+                this.inv.map(i => `<option value=&quot;${i.id}&quot; data-qty=&quot;${i.quantity}&quot;>${i.name}</option>`).join('');
+            if (cv) sel.value = cv;
+            this.refreshAvail(sel);
+        });
+    },
+    refreshAvail(sel) {
+        const row  = sel.closest('.deposit-row');
+        const box  = row.querySelector('.avail-box');
+        const qty  = +(row.querySelector('.dep-qty').value) || 0;
+        const opt  = sel.options[sel.selectedIndex];
+        if (!opt || !opt.value) { box.textContent = '—'; box.className = 'avail-box'; return; }
+        const avail = +(opt.dataset.qty) || 0;
+        if (qty <= 0)     { box.className = 'avail-box ok';  box.textContent = avail + ' in stock'; }
+        else if (qty > avail) { box.className = 'avail-box bad'; box.textContent = 'Only ' + avail + ' available!'; }
+        else              { box.className = 'avail-box ok';  box.textContent = avail + ' → ' + (avail - qty) + ' after'; }
+    },
+    depositAll() {
+        const rows = document.querySelectorAll('.deposit-row');
+        const list = []; let ok = true;
+        rows.forEach(row => {
+            const sel = row.querySelector('.dep-sel');
+            const qty = +(row.querySelector('.dep-qty').value) || 0;
+            if (!sel.value) return;
+            if (qty <= 0) { alert('Enter a quantity > 0 for every row.'); ok = false; return; }
+            const item = this.inv.find(i => i.id === +sel.value);
+            if (!item) { ok = false; return; }
+            if (qty > item.quantity) { alert(`Cannot deposit ${qty} × &quot;${item.name}&quot; — only ${item.quantity} in stock.`); ok = false; return; }
+            list.push({ item, qty });
+        });
+        if (!ok) return;
+        if (!list.length) { alert('Select at least one material to deposit.'); return; }
+        list.forEach(({ item, qty }) => item.quantity -= qty);
+        // Record into deposit log
+        const entry = {
+            id: Date.now(),
+            date: new Date().toLocaleDateString(),
+            time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            items: list.map(({ item, qty }) => ({ name: item.name, qty }))
+        };
+        this.depositLog.unshift(entry);
+        this.save(); this.render(); this.closeDepositModal();
+        // Brief success toast
+        const fb = document.getElementById('depositFeedback');
+        fb.textContent = `✅ Deposited ${list.length} item type(s)!`;
+        fb.style.display = 'inline';
+        setTimeout(() => { fb.style.display = 'none'; }, 3000);
+    },
+
+    // ─────────── SALES ───────────
+    fillMatSelects() {
+        document.querySelectorAll('.sale-sel').forEach(sel => {
+            const cv = sel.value;
+            sel.innerHTML = '<option value=&quot;&quot;>Select Material...</option>' +
+                this.inv.filter(i => i.quantity > 0).map(i => `<option value=&quot;${i.id}&quot; data-price=&quot;${i.salePrice}&quot; data-avail=&quot;${i.quantity}&quot;>${i.name} (${i.quantity} avail)</option>`).join('');
+            if (cv) sel.value = cv;
+        });
+    },
+    makeSaleRow() {
+        const div = document.createElement('div');
+        div.className = 'item-row';
+        div.innerHTML = `
+            <select class=&quot;sale-sel&quot;><option value=&quot;&quot;>Select Material...</option>${this.inv.filter(i=>i.quantity>0).map(i=>`<option value=&quot;${i.id}&quot; data-price=&quot;${i.salePrice}&quot; data-avail=&quot;${i.quantity}&quot;>${i.name} (${i.quantity} avail)</option>`).join('')}</select>
+            <input type=&quot;number&quot; class=&quot;sale-qty-inp&quot; placeholder=&quot;Qty&quot; min=&quot;1&quot; value=&quot;1&quot;>
+            <input type=&quot;number&quot; class=&quot;sale-price-inp&quot; placeholder=&quot;Price&quot; min=&quot;0&quot; step=&quot;0.01&quot;>
+            <button class=&quot;btn btn-red remove-sale-row&quot; style=&quot;padding:8px 12px;&quot;>✕</button>
+        `;
+        return div;
+    },
+    addSaleRow() { document.getElementById('saleRows').appendChild(this.makeSaleRow()); this.calcSaleTotal(); },
+    updateSalePrice(sel) {
+        const row = sel.closest('.item-row');
+        const opt = sel.options[sel.selectedIndex];
+        const pi  = row.querySelector('.sale-price-inp');
+        const qi  = row.querySelector('.sale-qty-inp');
+        if (opt &amp;&amp; opt.value) pi.value = (+opt.dataset.price * (+qi.value || 1)).toFixed(2);
+        else pi.value = '';
+        this.calcSaleTotal();
+    },
+    calcSaleTotal() {
+        let t = 0;
+        document.querySelectorAll('#saleRows .sale-price-inp').forEach(p => t += +p.value || 0);
+        document.getElementById('saleTotal').textContent = t.toFixed(2);
+    },
+    recordSale() {
+        const cn = document.getElementById('custName').value.trim();
+        if (!cn) { alert('Enter customer name.'); return; }
+        const items = []; let ok = true;
+        document.querySelectorAll('#saleRows .item-row').forEach(row => {
+            const sel = row.querySelector('.sale-sel');
+            const qty = +(row.querySelector('.sale-qty-inp').value) || 0;
+            const tot = +(row.querySelector('.sale-price-inp').value) || 0;
+            if (!sel.value) return;
+            if (qty <= 0) { alert('Invalid quantity.'); ok = false; return; }
+            const mat = this.inv.find(m => m.id === +sel.value);
+            if (!mat) { ok = false; return; }
+            const avail = +(sel.options[sel.selectedIndex].dataset.avail);
+            if (qty > avail) { alert(`Not enough ${mat.name}.`); ok = false; return; }
+            items.push({ materialId: mat.id, materialName: mat.name, quantity: qty, total: tot });
+        });
+        if (!ok || !items.length) { if (!items.length) alert('Select at least one material.'); return; }
+        items.forEach(it => { const m = this.inv.find(m => m.id === it.materialId); m.quantity -= it.quantity; });
+        this.sales.push({ id: Date.now(), date: new Date().toLocaleString(), customerName: cn, customerPhone: document.getElementById('custPhone').value.trim(), items, totalAmount: items.reduce((s,i) => s + i.total, 0) });
+        this.save(); this.render();
+        ['custName','custPhone'].forEach(id => document.getElementById(id).value = '');
+        const sr = document.getElementById('saleRows'); sr.innerHTML = ''; sr.appendChild(this.makeSaleRow());
+        alert('Sale recorded!');
+    },
+    deleteSale(id) {
+        if (!confirm('Delete this sale?')) return;
+        this.sales = this.sales.filter(s => s.id !== id);
+        this.save(); this.renderSales();
+    },
+    renderSales() {
+        const tbody = document.getElementById('salesBody');
+        const empty = document.getElementById('salesEmpty');
+        const table = document.getElementById('salesTable');
+        if (!this.sales.length) { table.style.display='none'; empty.style.display='block'; this.updateSalesStats(); return; }
+        table.style.display=''; empty.style.display='none';
+        tbody.innerHTML = '';
+        [...this.sales].sort((a,b) => b.id - a.id).forEach(s => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<td>${s.date}</td><td>${s.customerName}</td><td>${s.customerPhone||'N/A'}</td><td>${s.items.map(i=>i.materialName+' ('+i.quantity+')').join(', ')}</td><td>$${s.totalAmount.toFixed(2)}</td><td><button class=&quot;btn btn-red&quot; data-action=&quot;del-sale&quot; data-id=&quot;${s.id}&quot;>Delete</button></td>`;
+            tbody.appendChild(tr);
+        });
+        this.updateSalesStats();
+    },
+    updateSalesStats() {
+        document.getElementById('totalSales').textContent = this.sales.length;
+        document.getElementById('totalRev').textContent   = '$' + this.sales.reduce((s,sale) => s + sale.totalAmount, 0).toFixed(2);
+        document.getElementById('itemsSold').textContent  = this.sales.reduce((s,sale) => s + sale.items.reduce((is,i) => is + i.quantity, 0), 0);
+    },
+
+    // ─────────── RECIPES ───────────
+    fillRecipeMatSelects() {
+        document.querySelectorAll('.recipe-sel').forEach(sel => {
+            const cv = sel.value;
+            sel.innerHTML = '<option value=&quot;&quot;>Select Material...</option>' + this.inv.map(i => `<option value=&quot;${i.id}&quot; data-price=&quot;${i.salePrice}&quot;>${i.name} ($${i.salePrice.toFixed(2)}/ea)</option>`).join('');
+            if (cv) sel.value = cv;
+        });
+    },
+    makeRecipeRow(qty = 1) {
+        const div = document.createElement('div');
+        div.className = 'item-row';
+        div.innerHTML = `
+            <select class=&quot;recipe-sel&quot;><option value=&quot;&quot;>Select Material...</option>${this.inv.map(i=>`<option value=&quot;${i.id}&quot; data-price=&quot;${i.salePrice}&quot;>${i.name} ($${i.salePrice.toFixed(2)}/ea)</option>`).join('')}</select>
+            <input type=&quot;number&quot; class=&quot;recipe-qty-inp&quot; placeholder=&quot;Qty needed&quot; min=&quot;1&quot; value=&quot;${qty}&quot;>
+            <span class=&quot;recipe-cost&quot; style=&quot;color:var(--text-secondary);font-size:.9em;display:flex;align-items:center;&quot;>Cost: $0.00</span>
+            <button class=&quot;btn btn-red remove-recipe-row&quot; style=&quot;padding:8px 12px;&quot;>✕</button>
+        `;
+        return div;
+    },
+    addRecipeRow() { document.getElementById('recipeRows').appendChild(this.makeRecipeRow()); },
+    calcRecipeCost() {
+        let total = 0;
+        document.querySelectorAll('#recipeRows .item-row').forEach(row => {
+            const sel = row.querySelector('.recipe-sel');
+            const qty = +(row.querySelector('.recipe-qty-inp').value) || 0;
+            const cs  = row.querySelector('.recipe-cost');
+            if (sel.value) {
+                const up = +(sel.options[sel.selectedIndex].dataset.price) || 0;
+                const ic = up * qty; cs.textContent = 'Cost: $' + ic.toFixed(2); total += ic;
+            } else cs.textContent = 'Cost: $0.00';
+        });
+        document.getElementById('recipeCost').textContent = total.toFixed(2);
+    },
+    saveRecipe() {
+        const name  = document.getElementById('recipeName').value.trim();
+        const qty   = +(document.getElementById('recipeQty').value) || 1;
+        const price = +(document.getElementById('recipeSalePrice').value) || 0;
+        if (!name) { alert('Enter a recipe name.'); return; }
+        const mats = []; let ok = true;
+        document.querySelectorAll('#recipeRows .item-row').forEach(row => {
+            const sel = row.querySelector('.recipe-sel');
+            const rq  = +(row.querySelector('.recipe-qty-inp').value) || 0;
+            if (!sel.value) { alert('Select a material for all rows.'); ok = false; return; }
+            const mat = this.inv.find(m => m.id === +sel.value);
+            const up  = +(sel.options[sel.selectedIndex].dataset.price);
+            mats.push({ materialId: mat.id, materialName: mat.name, quantity: rq, unitPrice: up, totalCost: up * rq });
+        });
+        if (!ok || !mats.length) return;
+        const tc = mats.reduce((s,m) => s + m.totalCost, 0);
+        const profit = price * qty - tc;
+        if (this.editRecipeId !== null) {
+            const r = this.recipes.find(r => r.id === this.editRecipeId);
+            Object.assign(r, { name, producedQuantity: qty, salePrice: price, materials: mats, totalCost: tc, profit });
+            this.editRecipeId = null;
+        } else {
+            this.recipes.push({ id: Date.now(), name, producedQuantity: qty, salePrice: price, materials: mats, totalCost: tc, profit });
+        }
+        this.save(); this.render(); this.clearRecipeForm();
+    },
+    editRecipe(id) {
+        const r = this.recipes.find(r => r.id === id); if (!r) return;
+        this.editRecipeId = id;
+        document.getElementById('recipeTitle').textContent = '✏️ Edit Recipe';
+        document.getElementById('saveRecipeBtn').textContent = 'Update Recipe';
+        document.getElementById('cancelRecipeBtn').style.display = '';
+        document.getElementById('recipeName').value = r.name;
+        document.getElementById('recipeQty').value  = r.producedQuantity;
+        document.getElementById('recipeSalePrice').value = r.salePrice;
+        const cont = document.getElementById('recipeRows'); cont.innerHTML = '';
+        r.materials.forEach(m => {
+            const row = this.makeRecipeRow(m.quantity); cont.appendChild(row);
+            const sel = row.querySelector('.recipe-sel'); sel.value = m.materialId;
+        });
+        this.calcRecipeCost();
+    },
+    cancelRecipeEdit() { this.editRecipeId = null; this.clearRecipeForm(); },
+    deleteRecipe(id) {
+        if (!confirm('Delete this recipe?')) return;
+        this.recipes = this.recipes.filter(r => r.id !== id);
+        this.save(); this.render();
+    },
+    clearRecipeForm() {
+        this.editRecipeId = null;
+        document.getElementById('recipeTitle').textContent = '➕ Create New Recipe';
+        document.getElementById('saveRecipeBtn').textContent = 'Save Recipe';
+        document.getElementById('cancelRecipeBtn').style.display = 'none';
+        ['recipeName','recipeSalePrice'].forEach(id => document.getElementById(id).value = '');
+        document.getElementById('recipeQty').value = '1';
+        const cont = document.getElementById('recipeRows'); cont.innerHTML = '';
+        cont.appendChild(this.makeRecipeRow());
+    },
+    renderRecipes() {
+        const tbody = document.getElementById('recipesBody');
+        const empty = document.getElementById('recipesEmpty');
+        const table = document.getElementById('recipesTable');
+        if (!this.recipes.length) { table.style.display='none'; empty.style.display='block'; this.updateCraftStats(); return; }
+        table.style.display=''; empty.style.display='none';
+        tbody.innerHTML = '';
+        this.recipes.forEach(r => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<td>${r.name}</td><td>${r.materials.map(m=>m.materialName+' ('+m.quantity+')').join(', ')}</td><td>$${r.totalCost.toFixed(2)}</td><td>$${r.salePrice.toFixed(2)}</td><td class=&quot;${r.profit<0?'qty-low':''}&quot;>$${r.profit.toFixed(2)}</td><td class=&quot;actions&quot;><button class=&quot;btn btn-green&quot; data-action=&quot;edit-recipe&quot; data-id=&quot;${r.id}&quot;>Edit</button><button class=&quot;btn btn-red&quot; data-action=&quot;del-recipe&quot; data-id=&quot;${r.id}&quot;>Delete</button></td>`;
+            tbody.appendChild(tr);
+        });
+        this.updateCraftStats();
+    },
+
+    // ─────────── CRAFT ───────────
+    fillCraftRecipeSel() {
+        const sel = document.getElementById('craftRecipeSel');
+        const cv  = sel.value;
+        sel.innerHTML = '<option value=&quot;&quot;>Choose a recipe...</option>' + this.recipes.map(r => `<option value=&quot;${r.id}&quot;>${r.name} (Cost: $${r.totalCost.toFixed(2)})</option>`).join('');
+        if (cv) sel.value = cv;
+    },
+    updateCraftPreview() {
+        const rid = +(document.getElementById('craftRecipeSel').value);
+        const qty = +(document.getElementById('craftQty').value) || 1;
+        const prev = document.getElementById('craftPreview');
+        if (!rid) { prev.style.display = 'none'; return; }
+        const r = this.recipes.find(r => r.id === rid); if (!r) return;
+        let canCraft = true;
+        let html = '<ul style=&quot;list-style:none;padding:0&quot;>';
+        r.materials.forEach(mat => {
+            const m = this.inv.find(m => m.id === mat.materialId);
+            const needed = mat.quantity * qty;
+            const avail  = m ? m.quantity : 0;
+            const ok     = avail >= needed;
+            if (!ok) canCraft = false;
+            html += `<li style=&quot;padding:7px 0;border-bottom:1px solid var(--border)&quot;><strong>${mat.materialName}:</strong> <span class=&quot;${ok?'':'qty-low'}&quot;>Need ${needed}, Have ${avail}</span>${ok?' ✓':' ⚠️'}</li>`;
+        });
+        html += `</ul><p style=&quot;margin-top:10px&quot;><strong>Produces:</strong> ${r.producedQuantity * qty}× ${r.name}</p>`;
+        if (!canCraft) html += '<p style=&quot;color:#f44336;font-weight:700;margin-top:8px;&quot;>⚠️ Not enough materials</p>';
+        document.getElementById('craftPreviewContent').innerHTML = html;
+        document.getElementById('craftPreviewCost').textContent = (r.totalCost * qty).toFixed(2);
+        prev.style.display = 'block';
+    },
+    craftItem() {
+        const rid = +(document.getElementById('craftRecipeSel').value);
+        const qty = +(document.getElementById('craftQty').value) || 1;
+        if (!rid) { alert('Select a recipe.'); return; }
+        const r = this.recipes.find(r => r.id === rid); if (!r) return;
+        const insuf = r.materials.filter(mat => { const m = this.inv.find(m => m.id === mat.materialId); return !m || m.quantity < mat.quantity * qty; });
+        if (insuf.length) { alert('Not enough: ' + insuf.map(m => m.materialName).join(', ')); return; }
+        r.materials.forEach(mat => { const m = this.inv.find(m => m.id === mat.materialId); m.quantity -= mat.quantity * qty; });
+        const ci = this.inv.find(i => i.name.toLowerCase() === r.name.toLowerCase());
+        if (ci) ci.quantity += r.producedQuantity * qty;
+        else this.inv.push({ id: Date.now(), name: r.name, quantity: r.producedQuantity * qty, salePrice: r.salePrice });
+        this.craftHist.push({ id: Date.now(), date: new Date().toLocaleString(), recipeName: r.name, quantity: qty, producedQuantity: r.producedQuantity * qty, materials: r.materials.map(m => ({ ...m, quantity: m.quantity * qty })), totalCost: r.totalCost * qty });
+        this.save(); this.render(); this.updateCraftPreview();
+        alert(`Crafted ${r.producedQuantity * qty}× ${r.name}!`);
+    },
+    renderCraftHist() {
+        const tbody = document.getElementById('craftHistBody');
+        const empty = document.getElementById('craftHistEmpty');
+        if (!this.craftHist.length) { tbody.innerHTML = ''; empty.style.display = 'block'; this.updateCraftStats(); return; }
+        empty.style.display = 'none'; tbody.innerHTML = '';
+        [...this.craftHist].sort((a,b) => b.id - a.id).forEach(c => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<td>${c.date}</td><td>${c.recipeName} (${c.producedQuantity})</td><td>${c.quantity}×</td><td>${c.materials.map(m=>m.materialName+' ('+m.quantity+')').join(', ')}</td><td>$${c.totalCost.toFixed(2)}</td>`;
+            tbody.appendChild(tr);
+        });
+        this.updateCraftStats();
+    },
+    // ─────────── DEPOSIT LOG ───────────
+    renderDepositLog() {
+        const tbody = document.getElementById('depositLogBody');
+        const empty = document.getElementById('depositLogEmpty');
+        const table = document.getElementById('depositLogTable');
+
+        const log = this.depositLog || [];
+
+        // Update stats
+        const totalQtyAll = log.reduce((s, e) => s + e.items.reduce((si, i) => si + i.qty, 0), 0);
+        document.getElementById('totalDeposits').textContent     = log.length;
+        document.getElementById('totalDepositedQty').textContent = totalQtyAll;
+        document.getElementById('lastDepositDate').textContent   = log.length ? log[0].date + ' ' + log[0].time : '—';
+
+        if (!log.length) {
+            table.style.display = 'none';
+            empty.style.display = 'block';
+            return;
+        }
+        table.style.display = '';
+        empty.style.display = 'none';
+        tbody.innerHTML = '';
+        log.forEach(entry => {
+            const totalQty = entry.items.reduce((s, i) => s + i.qty, 0);
+            const itemsList = entry.items.map(i =>
+                `<span style=&quot;display:inline-flex;align-items:center;gap:4px;background:rgba(102,126,234,.1);border:1px solid rgba(102,126,234,.25);border-radius:5px;padding:2px 8px;margin:2px;font-size:.82em;color:var(--text-primary);&quot;><strong>${i.name}</strong> × ${i.qty}</span>`
+            ).join('');
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td style=&quot;white-space:nowrap&quot;>${entry.date}</td>
+                <td style=&quot;white-space:nowrap;color:var(--text-secondary);font-size:.9em&quot;>${entry.time}</td>
+                <td><div style=&quot;display:flex;flex-wrap:wrap;gap:2px;&quot;>${itemsList}</div></td>
+                <td style=&quot;font-weight:700;color:#667eea&quot;>${totalQty}</td>
+                <td><button class=&quot;btn btn-red&quot; data-action=&quot;del-deposit&quot; data-id=&quot;${entry.id}&quot; style=&quot;padding:5px 10px;font-size:.8em;&quot;>✕</button></td>
+            `;
+            tbody.appendChild(tr);
+        });
+    },
+
+    deleteDepositEntry(id) {
+        this.depositLog = this.depositLog.filter(e => e.id !== id);
+        this.save();
+        this.renderDepositLog();
+    },
+
+    clearDepositLog() {
+        if (!confirm('Clear entire deposit log?')) return;
+        this.depositLog = [];
+        this.save();
+        this.renderDepositLog();
+    },
+
+    // ─────────── CUSTOMERS ───────────
+    getCustomerData() {
+        const map = {};
+        this.sales.forEach(sale => {
+            const key = sale.customerName.trim().toLowerCase();
+            if (!map[key]) {
+                map[key] = {
+                    name:       sale.customerName.trim(),
+                    phone:      sale.customerPhone || '—',
+                    purchases:  0,
+                    totalSpent: 0,
+                    itemCounts: {}
+                };
+            }
+            const c = map[key];
+            // Update phone if we now have one
+            if (sale.customerPhone &amp;&amp; sale.customerPhone.trim() &amp;&amp; c.phone === '—') {
+                c.phone = sale.customerPhone.trim();
+            }
+            c.purchases++;
+            c.totalSpent += sale.totalAmount || 0;
+            (sale.items || []).forEach(item => {
+                const n = item.materialName;
+                c.itemCounts[n] = (c.itemCounts[n] || 0) + (item.quantity || 1);
+            });
+        });
+        return Object.values(map);
+    },
+
+    renderCustomers() {
+        const grid  = document.getElementById('customerGrid');
+        const empty = document.getElementById('customerEmpty');
+        if (!grid) return;
+
+        let customers = this.getCustomerData();
+
+        // Search filter
+        const q = (document.getElementById('customerSearch')?.value || '').toLowerCase().trim();
+        if (q) customers = customers.filter(c =>
+            c.name.toLowerCase().includes(q) || c.phone.toLowerCase().includes(q)
+        );
+
+        // Sort
+        const sort = document.getElementById('customerSort')?.value || 'spent-desc';
+        customers.sort((a, b) => {
+            if (sort === 'spent-desc')      return b.totalSpent  - a.totalSpent;
+            if (sort === 'spent-asc')       return a.totalSpent  - b.totalSpent;
+            if (sort === 'purchases-desc')  return b.purchases   - a.purchases;
+            if (sort === 'name-asc')        return a.name.localeCompare(b.name);
+            if (sort === 'name-desc')       return b.name.localeCompare(a.name);
+            return 0;
+        });
+
+        // Stats
+        const allCustomers = this.getCustomerData();
+        const totalRevenue = allCustomers.reduce((s, c) => s + c.totalSpent, 0);
+        const avgSpend     = allCustomers.length ? totalRevenue / allCustomers.length : 0;
+        document.getElementById('totalCustomers').textContent   = allCustomers.length;
+        document.getElementById('custTotalRevenue').textContent = '$' + totalRevenue.toFixed(2);
+        document.getElementById('custAvgSpend').textContent     = '$' + avgSpend.toFixed(2);
+
+        if (!customers.length) {
+            grid.innerHTML = '';
+            empty.style.display = 'block';
+            return;
+        }
+        empty.style.display = 'none';
+
+        grid.innerHTML = customers.map(c => {
+            const initials = c.name.split(' ').map(w => w[0] || '').join('').toUpperCase().slice(0, 2) || '?';
+
+            // Top 3 items by quantity
+            const topItems = Object.entries(c.itemCounts)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 3);
+
+            const pillsHTML = topItems.length
+                ? topItems.map(([name, qty]) =>
+                    `<span class=&quot;customer-item-pill&quot;>${name}<span class=&quot;pill-count&quot;>${qty}</span></span>`
+                  ).join('')
+                : `<span style=&quot;color:var(--text-secondary);font-size:.82em;font-style:italic;&quot;>No items recorded</span>`;
+
+            return `
+                <div class=&quot;customer-card&quot;>
+                    <div class=&quot;customer-card-header&quot;>
+                        <div class=&quot;customer-avatar&quot;>${initials}</div>
+                        <div>
+                            <div class=&quot;customer-card-name&quot;>${c.name}</div>
+                            <div class=&quot;customer-card-phone&quot;>📞 ${c.phone}</div>
+                        </div>
+                    </div>
+                    <div class=&quot;customer-card-body&quot;>
+                        <div class=&quot;customer-stat-row&quot;>
+                            <div class=&quot;customer-stat&quot;>
+                                <div class=&quot;customer-stat-label&quot;>Total Purchases</div>
+                                <div class=&quot;customer-stat-value&quot;>${c.purchases}</div>
+                            </div>
+                            <div class=&quot;customer-stat&quot;>
+                                <div class=&quot;customer-stat-label&quot;>Total Spent</div>
+                                <div class=&quot;customer-stat-value money&quot;>$${c.totalSpent.toFixed(2)}</div>
+                            </div>
+                        </div>
+                        <div class=&quot;customer-items-label&quot;>🛒 Most Bought Items</div>
+                        <div>${pillsHTML}</div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    },
+
+    updateCraftStats() {
+        document.getElementById('totalRecipes').textContent = this.recipes.length;
+        document.getElementById('itemsCrafted').textContent = this.craftHist.reduce((s,c) => s + c.quantity, 0);
+        document.getElementById('craftVal').textContent     = '$' + this.craftHist.reduce((s,c) => s + c.totalCost, 0).toFixed(2);
+    }
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+    App.init();
+    // Bootstrap first rows
+    if (!document.querySelector('#saleRows .item-row'))    document.getElementById('saleRows').appendChild(App.makeSaleRow());
+    if (!document.querySelector('#recipeRows .item-row'))  document.getElementById('recipeRows').appendChild(App.makeRecipeRow());
+});
+</script>
+
+    <!-- ══ DEPOSIT MODAL ══ -->
+    <div id=&quot;depositOverlay&quot; style=&quot;display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9000;align-items:center;justify-content:center;padding:20px;&quot;>
+        <div id=&quot;depositModal&quot; style=&quot;background:var(--bg-primary);border-radius:14px;width:100%;max-width:580px;max-height:88vh;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(0,0,0,.4);overflow:hidden;&quot;>
+
+            <!-- Modal header -->
+            <div style=&quot;background:linear-gradient(135deg,#43a047,#1b5e20);padding:20px 24px;display:flex;align-items:center;justify-content:space-between;&quot;>
+                <div>
+                    <div style=&quot;color:#fff;font-size:1.2em;font-weight:700;&quot;>📥 Deposit Materials</div>
+                    <div style=&quot;color:rgba(255,255,255,.75);font-size:.82em;margin-top:3px;&quot;>Removes items from current stock</div>
+                </div>
+                <button id=&quot;closeDepositBtn&quot; style=&quot;background:rgba(255,255,255,.2);border:none;color:#fff;width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:1.1em;display:flex;align-items:center;justify-content:center;&quot;>✕</button>
+            </div>
+
+            <!-- Modal body -->
+            <div style=&quot;padding:20px 24px;overflow-y:auto;flex:1;&quot;>
+                <div id=&quot;depositRows&quot;></div>
+                <button class=&quot;btn btn-green&quot; id=&quot;addDepositRowBtn&quot; style=&quot;margin-top:6px;&quot;>+ Add Item</button>
+            </div>
+
+            <!-- Modal footer -->
+            <div style=&quot;padding:16px 24px;border-top:1px solid var(--border);display:flex;align-items:center;gap:12px;background:var(--bg-secondary);&quot;>
+                <button class=&quot;btn btn-deposit&quot; id=&quot;depositAllBtn&quot; style=&quot;flex:1;&quot;>📥 Deposit All</button>
+                <button class=&quot;btn btn-grey&quot; id=&quot;cancelDepositBtn&quot; style=&quot;flex:1;&quot;>Cancel</button>
+                <span class=&quot;feedback&quot; id=&quot;depositFeedback&quot;></span>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>">
+        </iframe>
+    </div>
+    <div class="tool-panel" id="panel-drug">
+        <iframe id="drugFrame" title="Drug Run Calculator"
+            sandbox="allow-scripts allow-same-origin allow-forms"
+            srcdoc="<!DOCTYPE html>
+<html lang=&quot;en&quot;>
+<head>
+<meta charset=&quot;UTF-8&quot;>
+<meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot;>
+<title>The Ledger — Drug Run Calculator</title>
+<link href=&quot;https://fonts.googleapis.com/css2?family=Russo+One&amp;family=Share+Tech+Mono&amp;family=Barlow:wght@400;500;600;700&amp;display=swap&quot; rel=&quot;stylesheet&quot;>
+<style>
+:root {
+  --bg: #09090d;
+  --surface: #111118;
+  --surface2: #18181f;
+  --surface3: #1f1f28;
+  --border: #252530;
+  --border2: #2e2e3d;
+  --text: #e0e0ee;
+  --muted: #5a5a72;
+  --muted2: #3a3a4e;
+  --weed: #4ade80;
+  --weed-dim: #166534;
+  --weed-glow: rgba(74,222,128,0.15);
+  --moon: #fb923c;
+  --moon-dim: #7c2d12;
+  --moon-glow: rgba(251,146,60,0.15);
+  --meth: #38bdf8;
+  --meth-dim: #0c4a6e;
+  --meth-glow: rgba(56,189,248,0.15);
+  --heroin: #e879f9;
+  --heroin-dim: #701a75;
+  --heroin-glow: rgba(232,121,249,0.15);
+  --red: #f87171;
+  --gold: #fbbf24;
+  --green: #4ade80;
+  --accent: var(--weed);
+  --accent-dim: var(--weed-dim);
+  --accent-glow: var(--weed-glow);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body { background: var(--bg); color: var(--text); font-family: 'Barlow', sans-serif; min-height: 100vh; overflow-x: hidden; }
+body::before { content: ''; position: fixed; inset: 0; background-image: url(&quot;data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E&quot;); pointer-events: none; z-index: 1000; opacity: 0.5; }
+.header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 24px; display: flex; align-items: stretch; gap: 0; position: sticky; top: 0; z-index: 100; }
+.header-logo { display: flex; align-items: center; gap: 12px; padding: 16px 24px 16px 0; border-right: 1px solid var(--border); margin-right: 24px; }
+.header-logo .logo-icon { font-size: 22px; }
+.header-logo h1 { font-family: 'Russo One', sans-serif; font-size: 20px; letter-spacing: 3px; color: var(--text); }
+.header-logo .sub { font-family: 'Share Tech Mono', monospace; font-size: 10px; color: var(--muted); letter-spacing: 2px; margin-top: 2px; }
+.header-stats { display: flex; align-items: stretch; gap: 0; flex: 1; }
+.hstat { display: flex; flex-direction: column; justify-content: center; padding: 12px 24px; border-right: 1px solid var(--border); min-width: 120px; }
+.hstat .hs-label { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 3px; font-weight: 600; }
+.hstat .hs-val { font-family: 'Share Tech Mono', monospace; font-size: 18px; font-weight: 600; color: var(--text); transition: color 0.3s; }
+.hstat .hs-val.pos { color: var(--green); }
+.hstat .hs-val.neg { color: var(--red); }
+.tabs { display: flex; gap: 0; padding: 0 24px; background: var(--surface); border-bottom: 1px solid var(--border); }
+.tab-btn { background: none; border: none; border-bottom: 3px solid transparent; color: var(--muted); padding: 14px 28px; cursor: pointer; font-family: 'Russo One', sans-serif; font-size: 14px; letter-spacing: 2px; text-transform: uppercase; transition: all 0.2s; display: flex; align-items: center; gap: 8px; }
+.tab-btn .tab-icon { font-size: 16px; }
+.tab-btn:hover { color: var(--text); }
+.tab-btn.active-weed   { color: var(--weed);   border-bottom-color: var(--weed); }
+.tab-btn.active-moon   { color: var(--moon);   border-bottom-color: var(--moon); }
+.tab-btn.active-meth   { color: var(--meth);   border-bottom-color: var(--meth); }
+.tab-btn.active-heroin { color: var(--heroin); border-bottom-color: var(--heroin); }
+.tab-badge { background: var(--surface3); border: 1px solid var(--border2); color: var(--muted); font-family: 'Share Tech Mono', monospace; font-size: 10px; padding: 1px 6px; border-radius: 2px; }
+.page { display: none; padding: 24px; max-width: 1200px; margin: 0 auto; }
+.page.visible { display: block; }
+.page-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+@media (max-width: 800px) { .page-grid { grid-template-columns: 1fr; } .header-stats { display: none; } .tabs { overflow-x: auto; } }
+.panel { background: var(--surface); border: 1px solid var(--border); overflow: hidden; }
+.panel-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid var(--border); background: var(--surface2); }
+.panel-title { font-family: 'Russo One', sans-serif; font-size: 13px; letter-spacing: 2px; text-transform: uppercase; display: flex; align-items: center; gap: 8px; }
+.panel-body { padding: 18px; }
+.accent-bar-top { height: 2px; background: linear-gradient(to right, var(--accent), transparent); }
+.inv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+.inv-card { background: var(--surface2); border: 1px solid var(--border); padding: 14px; position: relative; transition: border-color 0.2s; }
+.inv-card.alert { border-color: rgba(248,113,113,0.5); }
+.inv-card.alert::after { content: '⚠ LOW'; position: absolute; top: 8px; right: 8px; background: rgba(248,113,113,0.15); border: 1px solid rgba(248,113,113,0.4); color: var(--red); font-family: 'Share Tech Mono', monospace; font-size: 9px; padding: 2px 6px; letter-spacing: 1px; }
+.inv-card-name { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; font-weight: 600; }
+.inv-unit-display { font-family: 'Share Tech Mono', monospace; font-size: 32px; color: var(--accent); line-height: 1; margin-bottom: 4px; transition: color 0.3s; }
+.inv-unit-label { font-size: 10px; letter-spacing: 1px; color: var(--muted); text-transform: uppercase; margin-bottom: 12px; }
+.inv-controls { display: flex; align-items: center; gap: 6px; }
+.inv-btn { background: var(--surface3); border: 1px solid var(--border2); color: var(--text); width: 28px; height: 28px; cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; transition: all 0.15s; font-family: 'Share Tech Mono', monospace; }
+.inv-btn:hover { background: var(--border2); }
+.inv-btn.plus:hover { background: rgba(74,222,128,0.1); border-color: var(--accent); color: var(--accent); }
+.inv-btn.minus:hover { background: rgba(248,113,113,0.1); border-color: var(--red); color: var(--red); }
+.inv-input { flex: 1; background: var(--surface3); border: 1px solid var(--border2); color: var(--text); text-align: center; padding: 4px; font-family: 'Share Tech Mono', monospace; font-size: 14px; outline: none; min-width: 0; }
+.inv-input:focus { border-color: var(--accent); }
+.inv-batches { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; font-size: 11px; }
+.inv-batches .b-label { color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
+.inv-batches .b-val { font-family: 'Share Tech Mono', monospace; color: var(--accent); display: flex; align-items: center; gap: 4px; }
+.btn-small { background: none; border: 1px solid var(--border2); color: var(--muted); padding: 2px 8px; font-size: 11px; cursor: pointer; font-family: 'Share Tech Mono', monospace; transition: all 0.15s; }
+.btn-small:hover { border-color: var(--accent); color: var(--accent); }
+.alert-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 11px; color: var(--muted); }
+.alert-input { width: 52px; background: var(--surface3); border: 1px solid var(--border2); color: var(--text); text-align: center; padding: 3px; font-family: 'Share Tech Mono', monospace; font-size: 12px; outline: none; }
+.alert-input:focus { border-color: rgba(248,113,113,0.5); }
+.timer-bar { background: var(--surface2); border: 1px solid var(--border); padding: 16px 18px; display: flex; align-items: center; gap: 16px; margin-bottom: 20px; }
+.timer-display { font-family: 'Share Tech Mono', monospace; font-size: 36px; color: var(--accent); min-width: 90px; text-shadow: 0 0 20px var(--accent-glow); transition: color 0.3s; }
+.timer-display.done { color: var(--gold); animation: pulse 1s infinite; }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+.timer-info { flex: 1; }
+.timer-label { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+.timer-progress-track { height: 4px; background: var(--surface3); margin-top: 8px; overflow: hidden; }
+.timer-progress-fill { height: 100%; width: 0%; background: var(--accent); transition: width 1s linear, background 0.3s; }
+.timer-btn { background: var(--accent); border: none; color: #000; padding: 10px 20px; font-family: 'Russo One', sans-serif; font-size: 12px; letter-spacing: 2px; cursor: pointer; transition: all 0.2s; white-space: nowrap; }
+.timer-btn:hover { opacity: 0.85; transform: translateY(-1px); }
+.timer-btn.stop { background: var(--red); color: #fff; }
+.supply-form { background: var(--surface2); border: 1px solid var(--border); padding: 16px; margin-bottom: 16px; }
+.form-row { display: grid; gap: 10px; margin-bottom: 10px; }
+.form-row.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+.form-row.cols-2 { grid-template-columns: 1fr 1fr; }
+.field-group label { display: block; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
+.field-group input, .field-group select { width: 100%; background: var(--surface3); border: 1px solid var(--border2); color: var(--text); padding: 8px 10px; font-family: 'Share Tech Mono', monospace; font-size: 13px; outline: none; -webkit-appearance: none; appearance: none; transition: border-color 0.2s; }
+.field-group input:focus, .field-group select:focus { border-color: var(--accent); }
+.field-group input::placeholder { color: var(--muted2); }
+.btn-log { background: var(--accent); border: none; color: #000; padding: 9px 20px; font-family: 'Russo One', sans-serif; font-size: 11px; letter-spacing: 2px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 6px; }
+.btn-log:hover { opacity: 0.85; }
+.log-scroll { max-height: 260px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--border2) transparent; }
+.log-entry { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--border); font-size: 13px; }
+.log-entry:last-child { border-bottom: none; }
+.log-entry:hover { background: var(--surface2); }
+.log-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); margin-top: 5px; flex-shrink: 0; }
+.log-entry-body { flex: 1; }
+.log-entry-title { font-weight: 600; color: var(--text); margin-bottom: 2px; }
+.log-entry-sub { font-family: 'Share Tech Mono', monospace; font-size: 11px; color: var(--muted); }
+.log-entry-cost { font-family: 'Share Tech Mono', monospace; font-size: 14px; color: var(--red); white-space: nowrap; }
+.log-entry-revenue { font-family: 'Share Tech Mono', monospace; font-size: 14px; color: var(--green); white-space: nowrap; }
+.log-delete { background: none; border: none; color: var(--muted2); cursor: pointer; padding: 2px 4px; font-size: 13px; transition: color 0.15s; flex-shrink: 0; }
+.log-delete:hover { color: var(--red); }
+.empty-log { text-align: center; padding: 28px; color: var(--muted); font-size: 12px; letter-spacing: 2px; text-transform: uppercase; font-family: 'Share Tech Mono', monospace; }
+.sell-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+.sum-card { background: var(--surface2); border: 1px solid var(--border); padding: 12px 14px; text-align: center; }
+.sum-card .sc-label { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
+.sum-card .sc-val { font-family: 'Share Tech Mono', monospace; font-size: 18px; transition: color 0.3s; }
+.sc-val.cost { color: var(--red); }
+.sc-val.revenue { color: var(--green); }
+.sc-val.profit.pos { color: var(--green); }
+.sc-val.profit.neg { color: var(--red); }
+.sc-val.profit.zero { color: var(--muted); }
+.full-col { grid-column: 1 / -1; }
+.sec-label { font-size: 10px; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-bottom: 10px; display: flex; align-items: center; gap: 10px; }
+.sec-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.clear-btn { background: none; border: 1px solid var(--border2); color: var(--muted); padding: 5px 12px; font-size: 11px; cursor: pointer; font-family: 'Share Tech Mono', monospace; letter-spacing: 1px; transition: all 0.15s; }
+.clear-btn:hover { border-color: var(--red); color: var(--red); }
+.req-hint { background: rgba(74,222,128,0.04); border: 1px solid rgba(74,222,128,0.15); padding: 10px 14px; font-family: 'Share Tech Mono', monospace; font-size: 11px; color: var(--muted); margin-bottom: 14px; line-height: 1.8; letter-spacing: 0.5px; }
+.req-hint .req-title { color: var(--accent); margin-bottom: 4px; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; }
+.req-hint-moon { border-color: rgba(251,146,60,0.2); background: rgba(251,146,60,0.04); }
+.req-hint-meth { border-color: rgba(56,189,248,0.2); background: rgba(56,189,248,0.04); }
+</style>
+</head>
+<body>
+<div class=&quot;header&quot;>
+  <div class=&quot;header-logo&quot;>
+    <div class=&quot;logo-icon&quot;>📒</div>
+    <div>
+      <div style=&quot;font-family:'Russo One',sans-serif;font-size:18px;letter-spacing:3px;&quot;>THE LEDGER</div>
+      <div class=&quot;sub&quot;>DRUG RUN CALCULATOR // LS RP</div>
+    </div>
+  </div>
+  <div class=&quot;header-stats&quot;>
+    <div class=&quot;hstat&quot;><div class=&quot;hs-label&quot;>Total Supply Cost</div><div class=&quot;hs-val neg&quot; id=&quot;global-cost&quot;>$0</div></div>
+    <div class=&quot;hstat&quot;><div class=&quot;hs-label&quot;>Total Revenue</div><div class=&quot;hs-val pos&quot; id=&quot;global-revenue&quot;>$0</div></div>
+    <div class=&quot;hstat&quot;><div class=&quot;hs-label&quot;>Net Profit</div><div class=&quot;hs-val&quot; id=&quot;global-profit&quot;>$0</div></div>
+    <div class=&quot;hstat&quot;><div class=&quot;hs-label&quot;>Total Runs</div><div class=&quot;hs-val&quot; id=&quot;global-runs&quot;>0</div></div>
+  </div>
+</div>
+<div class=&quot;tabs&quot;>
+  <button class=&quot;tab-btn active-weed&quot; onclick=&quot;showTab('weed', this)&quot;><span class=&quot;tab-icon&quot;>🌿</span> Weed <span class=&quot;tab-badge&quot; id=&quot;badge-weed&quot;>0</span></button>
+  <button class=&quot;tab-btn&quot; onclick=&quot;showTab('moon', this)&quot;><span class=&quot;tab-icon&quot;>🥃</span> Moonshine <span class=&quot;tab-badge&quot; id=&quot;badge-moon&quot;>0</span></button>
+  <button class=&quot;tab-btn&quot; onclick=&quot;showTab('meth', this)&quot;><span class=&quot;tab-icon&quot;>🧪</span> Meth <span class=&quot;tab-badge&quot; id=&quot;badge-meth&quot;>0</span></button>
+  <button class=&quot;tab-btn&quot; onclick=&quot;showTab('heroin', this)&quot;><span class=&quot;tab-icon&quot;>🌺</span> Heroin <span class=&quot;tab-badge&quot; id=&quot;badge-heroin&quot;>0</span></button>
+</div>
+
+<!-- WEED PAGE -->
+<div class=&quot;page visible&quot; id=&quot;page-weed&quot;>
+  <style>#page-weed { --accent: var(--weed); --accent-dim: var(--weed-dim); --accent-glow: var(--weed-glow); }</style>
+  <div class=&quot;timer-bar&quot;>
+    <div><div class=&quot;timer-label&quot;>⏱ Grow Timer</div><div class=&quot;timer-display&quot; id=&quot;weed-timer&quot;>30:00</div></div>
+    <div class=&quot;timer-info&quot;>
+      <div style=&quot;font-size:12px;color:var(--muted);margin-bottom:6px;&quot; id=&quot;weed-timer-status&quot;>Tap START to begin a 30-min grow cycle</div>
+      <div class=&quot;timer-progress-track&quot;><div class=&quot;timer-progress-fill&quot; id=&quot;weed-timer-fill&quot; style=&quot;background:var(--weed);&quot;></div></div>
+    </div>
+    <button class=&quot;timer-btn&quot; id=&quot;weed-timer-btn&quot; onclick=&quot;toggleTimer()&quot;>START</button>
+  </div>
+  <div class=&quot;page-grid&quot;>
+    <div class=&quot;panel full-col&quot;>
+      <div class=&quot;accent-bar-top&quot; style=&quot;background:linear-gradient(to right,var(--weed),transparent);&quot;></div>
+      <div class=&quot;panel-header&quot;><div class=&quot;panel-title&quot; style=&quot;color:var(--weed);&quot;>🌿 Inventory</div><div style=&quot;font-size:11px;color:var(--muted);font-family:'Share Tech Mono',monospace;&quot;>Click +/− to adjust · Set alert threshold</div></div>
+      <div class=&quot;panel-body&quot;>
+        <div style=&quot;display:flex;gap:20px;align-items:flex-start;&quot;>
+          <div style=&quot;flex:1;min-width:0;&quot;><div class=&quot;sec-label&quot;>Product Stock</div><div class=&quot;inv-grid&quot; id=&quot;weed-inv-grid&quot;></div></div>
+          <div style=&quot;flex:1;min-width:0;&quot;>
+            <div class=&quot;sec-label&quot;>📝 Notes</div>
+            <textarea id=&quot;weed-notes&quot; placeholder=&quot;Buyer contacts, prices seen, territory info...&quot; oninput=&quot;saveNotes()&quot; style=&quot;width:100%;min-height:140px;background:var(--surface2);border:1px solid var(--border2);color:var(--text);font-family:'Barlow',sans-serif;font-size:13px;padding:10px 12px;outline:none;resize:vertical;line-height:1.6;&quot; onfocus=&quot;this.style.borderColor='var(--weed)'&quot; onblur=&quot;this.style.borderColor='var(--border2)'&quot;></textarea>
+          </div>
+        </div>
+        <div style=&quot;display:flex;gap:20px;align-items:flex-start;margin-top:20px;&quot;>
+          <div style=&quot;flex:1;min-width:0;&quot;><div class=&quot;sec-label&quot;>Supplies Stock</div><div class=&quot;inv-grid&quot; id=&quot;weed-supply-inv-grid&quot;></div></div>
+          <div style=&quot;flex:1;min-width:0;&quot;>
+            <div class=&quot;sec-label&quot;>🌱 Growing Instructions</div>
+            <div style=&quot;border:1px solid rgba(74,222,128,0.2);background:rgba(74,222,128,0.03);&quot;>
+              <div style=&quot;background:rgba(74,222,128,0.08);border-bottom:1px solid rgba(74,222,128,0.2);padding:9px 14px;&quot;><span style=&quot;font-family:'Russo One',sans-serif;font-size:11px;letter-spacing:2px;color:var(--weed);text-transform:uppercase;&quot;>Step-by-Step Guide</span></div>
+              <div style=&quot;padding:12px 14px;display:flex;flex-direction:column;gap:9px;&quot;>
+                <div style=&quot;display:flex;align-items:flex-start;gap:10px;&quot;><div style=&quot;background:var(--weed);color:#000;font-family:'Russo One',sans-serif;font-size:10px;min-width:22px;height:22px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;&quot;>1</div><div><div style=&quot;font-weight:600;font-size:13px;&quot;>Place Down All Plants</div><div style=&quot;font-size:11px;color:var(--muted);font-family:'Share Tech Mono',monospace;&quot;>Set up all 12 plant pots at your grow spot</div></div></div>
+                <div style=&quot;display:flex;align-items:flex-start;gap:10px;&quot;><div style=&quot;background:var(--weed);color:#000;font-family:'Russo One',sans-serif;font-size:10px;min-width:22px;height:22px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;&quot;>2</div><div><div style=&quot;font-weight:600;font-size:13px;&quot;>Fertilize &amp;amp; Water All Plants</div><div style=&quot;font-size:11px;color:var(--muted);font-family:'Share Tech Mono',monospace;&quot;>Apply 12× Fertilizer and 12× Water across all plants</div></div></div>
+                <div style=&quot;display:flex;align-items:flex-start;gap:10px;&quot;><div style=&quot;background:var(--weed);color:#000;font-family:'Russo One',sans-serif;font-size:10px;min-width:22px;height:22px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;&quot;>3</div><div><div style=&quot;font-weight:600;font-size:13px;&quot;>Set Timer for 15 Minutes</div><div style=&quot;font-size:11px;color:var(--muted);font-family:'Share Tech Mono',monospace;&quot;>Use the grow timer above — let the plants develop</div></div></div>
+                <div style=&quot;display:flex;align-items:flex-start;gap:10px;&quot;><div style=&quot;background:var(--weed);color:#000;font-family:'Russo One',sans-serif;font-size:10px;min-width:22px;height:22px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;&quot;>4</div><div><div style=&quot;font-weight:600;font-size:13px;&quot;>Return &amp;amp; Finish Fertilizing / Watering</div><div style=&quot;font-size:11px;color:var(--muted);font-family:'Share Tech Mono',monospace;&quot;>Apply remaining 12× Fertilizer and 12× Water</div></div></div>
+                <div style=&quot;display:flex;align-items:flex-start;gap:10px;&quot;><div style=&quot;background:var(--weed);color:#000;font-family:'Russo One',sans-serif;font-size:10px;min-width:22px;height:22px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;&quot;>5</div><div><div style=&quot;font-weight:600;font-size:13px;&quot;>Yield Plants</div><div style=&quot;font-size:11px;color:var(--muted);font-family:'Share Tech Mono',monospace;&quot;>Harvest your crop and log your batch above</div></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class=&quot;panel&quot;>
+      <div class=&quot;accent-bar-top&quot; style=&quot;background:linear-gradient(to right,var(--weed),transparent);&quot;></div>
+      <div class=&quot;panel-header&quot;><div class=&quot;panel-title&quot; style=&quot;color:var(--weed);&quot;>💸 Supply Purchases</div><button class=&quot;clear-btn&quot; onclick=&quot;clearLog('weed','supply')&quot;>Clear All</button></div>
+      <div class=&quot;panel-body&quot;>
+        <div class=&quot;req-hint&quot;><div class=&quot;req-title&quot;>📋 Required Per Batch</div>12× Plant Pots &amp;nbsp;|&amp;nbsp; 24× Fertilizer &amp;nbsp;|&amp;nbsp; 24× Water</div>
+        <div class=&quot;sec-label&quot;>Log a Purchase</div>
+        <div class=&quot;supply-form&quot;>
+          <div class=&quot;form-row cols-2&quot;><div class=&quot;field-group&quot;><label>Item</label><select id=&quot;weed-supply-item&quot;><option value=&quot;Plant Pots&quot;>Plant Pots</option><option value=&quot;Fertilizer&quot;>Fertilizer</option><option value=&quot;Water&quot;>Water</option></select></div><div class=&quot;field-group&quot;><label>Quantity</label><input type=&quot;number&quot; id=&quot;weed-supply-qty&quot; placeholder=&quot;e.g. 24&quot; min=&quot;1&quot; oninput=&quot;calcSupplyTotal('weed')&quot;></div></div>
+          <div class=&quot;form-row cols-3&quot;><div class=&quot;field-group&quot;><label>Price Per Item ($)</label><input type=&quot;number&quot; id=&quot;weed-supply-price&quot; placeholder=&quot;0.00&quot; min=&quot;0&quot; step=&quot;0.01&quot; oninput=&quot;calcSupplyTotal('weed')&quot;></div><div class=&quot;field-group&quot;><label>Total Cost (auto)</label><input type=&quot;text&quot; id=&quot;weed-supply-total&quot; placeholder=&quot;—&quot; readonly style=&quot;background:var(--surface3);color:var(--red);border-color:var(--border2);cursor:default;font-weight:600;&quot;></div><div class=&quot;field-group&quot;><label>Note (optional)</label><input type=&quot;text&quot; id=&quot;weed-supply-note&quot; placeholder=&quot;e.g. bulk buy&quot;></div></div>
+          <button class=&quot;btn-log&quot; onclick=&quot;logSupply('weed')&quot;>+ LOG PURCHASE</button>
+        </div>
+        <div class=&quot;sec-label&quot;>Purchase History</div>
+        <div class=&quot;log-scroll&quot; id=&quot;weed-supply-log&quot;></div>
+      </div>
+    </div>
+    <div class=&quot;panel&quot;>
+      <div class=&quot;accent-bar-top&quot; style=&quot;background:linear-gradient(to right,var(--weed),transparent);&quot;></div>
+      <div class=&quot;panel-header&quot;><div class=&quot;panel-title&quot; style=&quot;color:var(--weed);&quot;>💰 Sales Log</div><button class=&quot;clear-btn&quot; onclick=&quot;clearLog('weed','sell')&quot;>Clear All</button></div>
+      <div class=&quot;panel-body&quot;>
+        <div class=&quot;sell-summary&quot; id=&quot;weed-summary&quot;></div>
+        <div class=&quot;sec-label&quot;>Log a Sale</div>
+        <div class=&quot;supply-form&quot;>
+          <div class=&quot;form-row cols-3&quot;><div class=&quot;field-group&quot;><label>Strain</label><select id=&quot;weed-sell-strain&quot;><option value=&quot;OG Kush&quot;>OG Kush</option><option value=&quot;Mac10&quot;>Mac10</option><option value=&quot;Madman&quot;>Madman</option></select></div><div class=&quot;field-group&quot;><label>Units Sold</label><input type=&quot;number&quot; id=&quot;weed-sell-units&quot; placeholder=&quot;0&quot; min=&quot;1&quot; oninput=&quot;calcPPU('weed')&quot;></div><div class=&quot;field-group&quot;><label>Total Cash Value ($)</label><input type=&quot;number&quot; id=&quot;weed-sell-total&quot; placeholder=&quot;0.00&quot; min=&quot;0&quot; step=&quot;0.01&quot; oninput=&quot;calcPPU('weed')&quot;></div></div>
+          <div class=&quot;form-row cols-3&quot;><div class=&quot;field-group&quot;><label>Price Per Unit (auto)</label><input type=&quot;text&quot; id=&quot;weed-sell-price&quot; placeholder=&quot;—&quot; readonly style=&quot;background:var(--surface3);color:var(--weed);border-color:var(--border2);cursor:default;font-weight:600;&quot;></div><div class=&quot;field-group&quot;><label>Buyer (optional)</label><input type=&quot;text&quot; id=&quot;weed-sell-buyer&quot; placeholder=&quot;e.g. Vagos, street deal...&quot;></div><div style=&quot;display:flex;align-items:flex-end;&quot;><button class=&quot;btn-log&quot; style=&quot;width:100%;justify-content:center;&quot; onclick=&quot;logSell('weed')&quot;>+ LOG SALE</button></div></div>
+        </div>
+        <div class=&quot;sec-label&quot;>Sale History</div>
+        <div class=&quot;log-scroll&quot; id=&quot;weed-sell-log&quot;></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MOONSHINE PAGE -->
+<div class=&quot;page&quot; id=&quot;page-moon&quot;>
+  <style>#page-moon { --accent: var(--moon); --accent-dim: var(--moon-dim); --accent-glow: var(--moon-glow); }</style>
+  <div class=&quot;page-grid&quot;>
+    <div class=&quot;panel full-col&quot;>
+      <div class=&quot;accent-bar-top&quot; style=&quot;background:linear-gradient(to right,var(--moon),transparent);&quot;></div>
+      <div class=&quot;panel-header&quot;><div class=&quot;panel-title&quot; style=&quot;color:var(--moon);&quot;>🥃 Moonshine Inventory</div></div>
+      <div class=&quot;panel-body&quot;>
+        <div class=&quot;sec-label&quot;>Product Stock</div><div class=&quot;inv-grid&quot; id=&quot;moon-inv-grid&quot;></div>
+        <div class=&quot;sec-label&quot; style=&quot;margin-top:18px;&quot;>Supplies Stock</div><div class=&quot;inv-grid&quot; id=&quot;moon-supply-inv-grid&quot;></div>
+      </div>
+    </div>
+    <div class=&quot;panel&quot;>
+      <div class=&quot;accent-bar-top&quot; style=&quot;background:linear-gradient(to right,var(--moon),transparent);&quot;></div>
+      <div class=&quot;panel-header&quot;><div class=&quot;panel-title&quot; style=&quot;color:var(--moon);&quot;>💸 Supply Purchases</div><button class=&quot;clear-btn&quot; onclick=&quot;clearLog('moon','supply')&quot;>Clear All</button></div>
+      <div class=&quot;panel-body&quot;>
+        <div class=&quot;req-hint req-hint-moon&quot;><div class=&quot;req-title&quot; style=&quot;color:var(--moon);&quot;>📋 Required Per Batch</div>Yeast &amp;nbsp;|&amp;nbsp; Barley</div>
+        <div class=&quot;sec-label&quot;>Log a Purchase</div>
+        <div class=&quot;supply-form&quot;>
+          <div class=&quot;form-row cols-2&quot;><div class=&quot;field-group&quot;><label>Item</label><select id=&quot;moon-supply-item&quot;><option value=&quot;Yeast&quot;>Yeast</option><option value=&quot;Barley&quot;>Barley</option></select></div><div class=&quot;field-group&quot;><label>Quantity</label><input type=&quot;number&quot; id=&quot;moon-supply-qty&quot; placeholder=&quot;e.g. 10&quot; min=&quot;1&quot; oninput=&quot;calcSupplyTotal('moon')&quot;></div></div>
+          <div class=&quot;form-row cols-3&quot;><div class=&quot;field-group&quot;><label>Price Per Item ($)</label><input type=&quot;number&quot; id=&quot;moon-supply-price&quot; placeholder=&quot;0.00&quot; min=&quot;0&quot; step=&quot;0.01&quot; oninput=&quot;calcSupplyTotal('moon')&quot;></div><div class=&quot;field-group&quot;><label>Total Cost (auto)</label><input type=&quot;text&quot; id=&quot;moon-supply-total&quot; placeholder=&quot;—&quot; readonly style=&quot;background:var(--surface3);color:var(--red);border-color:var(--border2);cursor:default;font-weight:600;&quot;></div><div class=&quot;field-group&quot;><label>Note (optional)</label><input type=&quot;text&quot; id=&quot;moon-supply-note&quot; placeholder=&quot;optional note&quot;></div></div>
+          <button class=&quot;btn-log&quot; style=&quot;background:var(--moon);&quot; onclick=&quot;logSupply('moon')&quot;>+ LOG PURCHASE</button>
+        </div>
+        <div class=&quot;sec-label&quot;>Purchase History</div><div class=&quot;log-scroll&quot; id=&quot;moon-supply-log&quot;></div>
+      </div>
+    </div>
+    <div class=&quot;panel&quot;>
+      <div class=&quot;accent-bar-top&quot; style=&quot;background:linear-gradient(to right,var(--moon),transparent);&quot;></div>
+      <div class=&quot;panel-header&quot;><div class=&quot;panel-title&quot; style=&quot;color:var(--moon);&quot;>💰 Sales Log</div><button class=&quot;clear-btn&quot; onclick=&quot;clearLog('moon','sell')&quot;>Clear All</button></div>
+      <div class=&quot;panel-body&quot;>
+        <div class=&quot;sell-summary&quot; id=&quot;moon-summary&quot;></div>
+        <div class=&quot;sec-label&quot;>Log a Sale</div>
+        <div class=&quot;supply-form&quot;>
+          <div class=&quot;form-row cols-2&quot;><div class=&quot;field-group&quot;><label>Units Sold</label><input type=&quot;number&quot; id=&quot;moon-sell-units&quot; placeholder=&quot;0&quot; min=&quot;1&quot; oninput=&quot;calcPPU('moon')&quot;></div><div class=&quot;field-group&quot;><label>Total Cash Value ($)</label><input type=&quot;number&quot; id=&quot;moon-sell-total&quot; placeholder=&quot;0.00&quot; min=&quot;0&quot; step=&quot;0.01&quot; oninput=&quot;calcPPU('moon')&quot;></div></div>
+          <div class=&quot;form-row cols-3&quot;><div class=&quot;field-group&quot;><label>Price Per Unit (auto)</label><input type=&quot;text&quot; id=&quot;moon-sell-price&quot; placeholder=&quot;—&quot; readonly style=&quot;background:var(--surface3);color:var(--moon);border-color:var(--border2);cursor:default;font-weight:600;&quot;></div><div class=&quot;field-group&quot;><label>Buyer (optional)</label><input type=&quot;text&quot; id=&quot;moon-sell-buyer&quot; placeholder=&quot;e.g. street deal...&quot;></div><div style=&quot;display:flex;align-items:flex-end;&quot;><button class=&quot;btn-log&quot; style=&quot;background:var(--moon);width:100%;justify-content:center;&quot; onclick=&quot;logSell('moon')&quot;>+ LOG SALE</button></div></div>
+        </div>
+        <div class=&quot;sec-label&quot;>Sale History</div><div class=&quot;log-scroll&quot; id=&quot;moon-sell-log&quot;></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- METH PAGE -->
+<div class=&quot;page&quot; id=&quot;page-meth&quot;>
+  <style>#page-meth { --accent: var(--meth); --accent-dim: var(--meth-dim); --accent-glow: var(--meth-glow); }</style>
+  <div class=&quot;page-grid&quot;>
+    <div class=&quot;panel full-col&quot;>
+      <div class=&quot;accent-bar-top&quot; style=&quot;background:linear-gradient(to right,var(--meth),transparent);&quot;></div>
+      <div class=&quot;panel-header&quot;><div class=&quot;panel-title&quot; style=&quot;color:var(--meth);&quot;>🧪 Meth Inventory</div></div>
+      <div class=&quot;panel-body&quot;>
+        <div class=&quot;sec-label&quot;>Product Stock</div><div class=&quot;inv-grid&quot; id=&quot;meth-inv-grid&quot;></div>
+        <div class=&quot;sec-label&quot; style=&quot;margin-top:18px;&quot;>Supplies Stock</div><div class=&quot;inv-grid&quot; id=&quot;meth-supply-inv-grid&quot;></div>
+      </div>
+    </div>
+    <div class=&quot;panel&quot;>
+      <div class=&quot;accent-bar-top&quot; style=&quot;background:linear-gradient(to right,var(--meth),transparent);&quot;></div>
+      <div class=&quot;panel-header&quot;><div class=&quot;panel-title&quot; style=&quot;color:var(--meth);&quot;>💸 Supply Purchases</div><button class=&quot;clear-btn&quot; onclick=&quot;clearLog('meth','supply')&quot;>Clear All</button></div>
+      <div class=&quot;panel-body&quot;>
+        <div class=&quot;req-hint req-hint-meth&quot;><div class=&quot;req-title&quot; style=&quot;color:var(--meth);&quot;>📋 Required Per Batch</div>Paint Thinner</div>
+        <div class=&quot;sec-label&quot;>Log a Purchase</div>
+        <div class=&quot;supply-form&quot;>
+          <div class=&quot;form-row cols-2&quot;><div class=&quot;field-group&quot;><label>Item</label><select id=&quot;meth-supply-item&quot;><option value=&quot;Paint Thinner&quot;>Paint Thinner</option></select></div><div class=&quot;field-group&quot;><label>Quantity</label><input type=&quot;number&quot; id=&quot;meth-supply-qty&quot; placeholder=&quot;e.g. 10&quot; min=&quot;1&quot; oninput=&quot;calcSupplyTotal('meth')&quot;></div></div>
+          <div class=&quot;form-row cols-3&quot;><div class=&quot;field-group&quot;><label>Price Per Item ($)</label><input type=&quot;number&quot; id=&quot;meth-supply-price&quot; placeholder=&quot;0.00&quot; min=&quot;0&quot; step=&quot;0.01&quot; oninput=&quot;calcSupplyTotal('meth')&quot;></div><div class=&quot;field-group&quot;><label>Total Cost (auto)</label><input type=&quot;text&quot; id=&quot;meth-supply-total&quot; placeholder=&quot;—&quot; readonly style=&quot;background:var(--surface3);color:var(--red);border-color:var(--border2);cursor:default;font-weight:600;&quot;></div><div class=&quot;field-group&quot;><label>Note (optional)</label><input type=&quot;text&quot; id=&quot;meth-supply-note&quot; placeholder=&quot;optional note&quot;></div></div>
+          <button class=&quot;btn-log&quot; style=&quot;background:var(--meth);color:#000;&quot; onclick=&quot;logSupply('meth')&quot;>+ LOG PURCHASE</button>
+        </div>
+        <div class=&quot;sec-label&quot;>Purchase History</div><div class=&quot;log-scroll&quot; id=&quot;meth-supply-log&quot;></div>
+      </div>
+    </div>
+    <div class=&quot;panel&quot;>
+      <div class=&quot;accent-bar-top&quot; style=&quot;background:linear-gradient(to right,var(--meth),transparent);&quot;></div>
+      <div class=&quot;panel-header&quot;><div class=&quot;panel-title&quot; style=&quot;color:var(--meth);&quot;>💰 Sales Log</div><button class=&quot;clear-btn&quot; onclick=&quot;clearLog('meth','sell')&quot;>Clear All</button></div>
+      <div class=&quot;panel-body&quot;>
+        <div class=&quot;sell-summary&quot; id=&quot;meth-summary&quot;></div>
+        <div class=&quot;sec-label&quot;>Log a Sale</div>
+        <div class=&quot;supply-form&quot;>
+          <div class=&quot;form-row cols-2&quot;><div class=&quot;field-group&quot;><label>Units Sold</label><input type=&quot;number&quot; id=&quot;meth-sell-units&quot; placeholder=&quot;0&quot; min=&quot;1&quot; oninput=&quot;calcPPU('meth')&quot;></div><div class=&quot;field-group&quot;><label>Total Cash Value ($)</label><input type=&quot;number&quot; id=&quot;meth-sell-total&quot; placeholder=&quot;0.00&quot; min=&quot;0&quot; step=&quot;0.01&quot; oninput=&quot;calcPPU('meth')&quot;></div></div>
+          <div class=&quot;form-row cols-3&quot;><div class=&quot;field-group&quot;><label>Price Per Unit (auto)</label><input type=&quot;text&quot; id=&quot;meth-sell-price&quot; placeholder=&quot;—&quot; readonly style=&quot;background:var(--surface3);color:var(--meth);border-color:var(--border2);cursor:default;font-weight:600;&quot;></div><div class=&quot;field-group&quot;><label>Buyer (optional)</label><input type=&quot;text&quot; id=&quot;meth-sell-buyer&quot; placeholder=&quot;e.g. street deal...&quot;></div><div style=&quot;display:flex;align-items:flex-end;&quot;><button class=&quot;btn-log&quot; style=&quot;background:var(--meth);color:#000;width:100%;justify-content:center;&quot; onclick=&quot;logSell('meth')&quot;>+ LOG SALE</button></div></div>
+        </div>
+        <div class=&quot;sec-label&quot;>Sale History</div><div class=&quot;log-scroll&quot; id=&quot;meth-sell-log&quot;></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- HEROIN PAGE -->
+<div class=&quot;page&quot; id=&quot;page-heroin&quot;>
+  <style>#page-heroin { --accent: var(--heroin); --accent-dim: var(--heroin-dim); --accent-glow: var(--heroin-glow); }</style>
+  <div class=&quot;timer-bar&quot;>
+    <div><div class=&quot;timer-label&quot;>⏱ Grow Timer</div><div class=&quot;timer-display&quot; id=&quot;heroin-timer&quot;>30:00</div></div>
+    <div class=&quot;timer-info&quot;>
+      <div style=&quot;font-size:12px;color:var(--muted);margin-bottom:6px;&quot; id=&quot;heroin-timer-status&quot;>Tap START to begin a 30-min grow cycle</div>
+      <div class=&quot;timer-progress-track&quot;><div class=&quot;timer-progress-fill&quot; id=&quot;heroin-timer-fill&quot; style=&quot;background:var(--heroin);&quot;></div></div>
+    </div>
+    <button class=&quot;timer-btn&quot; id=&quot;heroin-timer-btn&quot; style=&quot;background:var(--heroin);&quot; onclick=&quot;toggleHeroinTimer()&quot;>START</button>
+  </div>
+  <div class=&quot;page-grid&quot;>
+    <div class=&quot;panel full-col&quot;>
+      <div class=&quot;accent-bar-top&quot; style=&quot;background:linear-gradient(to right,var(--heroin),transparent);&quot;></div>
+      <div class=&quot;panel-header&quot;><div class=&quot;panel-title&quot; style=&quot;color:var(--heroin);&quot;>🌺 Heroin Inventory</div></div>
+      <div class=&quot;panel-body&quot;>
+        <div style=&quot;display:flex;gap:20px;align-items:flex-start;&quot;>
+          <div style=&quot;flex:1;min-width:0;&quot;><div class=&quot;sec-label&quot;>Product Stock</div><div class=&quot;inv-grid&quot; id=&quot;heroin-inv-grid&quot;></div></div>
+          <div style=&quot;flex:1;min-width:0;&quot;>
+            <div class=&quot;sec-label&quot;>📝 Notes</div>
+            <textarea id=&quot;heroin-notes&quot; placeholder=&quot;Buyer contacts, prices seen, territory info...&quot; oninput=&quot;saveHeroinNotes()&quot; style=&quot;width:100%;min-height:140px;background:var(--surface2);border:1px solid var(--border2);color:var(--text);font-family:'Barlow',sans-serif;font-size:13px;padding:10px 12px;outline:none;resize:vertical;line-height:1.6;&quot; onfocus=&quot;this.style.borderColor='var(--heroin)'&quot; onblur=&quot;this.style.borderColor='var(--border2)'&quot;></textarea>
+          </div>
+        </div>
+        <div style=&quot;display:flex;gap:20px;align-items:flex-start;margin-top:20px;&quot;>
+          <div style=&quot;flex:1;min-width:0;&quot;><div class=&quot;sec-label&quot;>Supplies Stock</div><div class=&quot;inv-grid&quot; id=&quot;heroin-supply-inv-grid&quot;></div></div>
+          <div style=&quot;flex:1;min-width:0;&quot;>
+            <div class=&quot;sec-label&quot;>🌱 Growing Instructions</div>
+            <div style=&quot;border:1px solid rgba(232,121,249,0.2);background:rgba(232,121,249,0.03);&quot;>
+              <div style=&quot;background:rgba(232,121,249,0.08);border-bottom:1px solid rgba(232,121,249,0.2);padding:9px 14px;&quot;><span style=&quot;font-family:'Russo One',sans-serif;font-size:11px;letter-spacing:2px;color:var(--heroin);text-transform:uppercase;&quot;>Step-by-Step Guide</span></div>
+              <div style=&quot;padding:12px 14px;display:flex;flex-direction:column;gap:9px;&quot;>
+                <div style=&quot;display:flex;align-items:flex-start;gap:10px;&quot;><div style=&quot;background:var(--heroin);color:#000;font-family:'Russo One',sans-serif;font-size:10px;min-width:22px;height:22px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;&quot;>1</div><div><div style=&quot;font-weight:600;font-size:13px;&quot;>Place Down All Plants</div><div style=&quot;font-size:11px;color:var(--muted);font-family:'Share Tech Mono',monospace;&quot;>Set up all 12 plant pots at your grow spot</div></div></div>
+                <div style=&quot;display:flex;align-items:flex-start;gap:10px;&quot;><div style=&quot;background:var(--heroin);color:#000;font-family:'Russo One',sans-serif;font-size:10px;min-width:22px;height:22px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;&quot;>2</div><div><div style=&quot;font-weight:600;font-size:13px;&quot;>Fertilize &amp;amp; Water All Plants</div><div style=&quot;font-size:11px;color:var(--muted);font-family:'Share Tech Mono',monospace;&quot;>Apply 12× Fertilizer and 12× Water across all plants</div></div></div>
+                <div style=&quot;display:flex;align-items:flex-start;gap:10px;&quot;><div style=&quot;background:var(--heroin);color:#000;font-family:'Russo One',sans-serif;font-size:10px;min-width:22px;height:22px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;&quot;>3</div><div><div style=&quot;font-weight:600;font-size:13px;&quot;>Set Timer for 15 Minutes</div><div style=&quot;font-size:11px;color:var(--muted);font-family:'Share Tech Mono',monospace;&quot;>Let the plants develop before returning</div></div></div>
+                <div style=&quot;display:flex;align-items:flex-start;gap:10px;&quot;><div style=&quot;background:var(--heroin);color:#000;font-family:'Russo One',sans-serif;font-size:10px;min-width:22px;height:22px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;&quot;>4</div><div><div style=&quot;font-weight:600;font-size:13px;&quot;>Return &amp;amp; Finish Fertilizing / Watering</div><div style=&quot;font-size:11px;color:var(--muted);font-family:'Share Tech Mono',monospace;&quot;>Apply remaining 12× Fertilizer and 12× Water</div></div></div>
+                <div style=&quot;display:flex;align-items:flex-start;gap:10px;&quot;><div style=&quot;background:var(--heroin);color:#000;font-family:'Russo One',sans-serif;font-size:10px;min-width:22px;height:22px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;&quot;>5</div><div><div style=&quot;font-weight:600;font-size:13px;&quot;>Yield Plants</div><div style=&quot;font-size:11px;color:var(--muted);font-family:'Share Tech Mono',monospace;&quot;>Harvest your crop and log your batch above</div></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class=&quot;panel&quot;>
+      <div class=&quot;accent-bar-top&quot; style=&quot;background:linear-gradient(to right,var(--heroin),transparent);&quot;></div>
+      <div class=&quot;panel-header&quot;><div class=&quot;panel-title&quot; style=&quot;color:var(--heroin);&quot;>💸 Supply Purchases</div><button class=&quot;clear-btn&quot; onclick=&quot;clearLog('heroin','supply')&quot;>Clear All</button></div>
+      <div class=&quot;panel-body&quot;>
+        <div class=&quot;req-hint&quot; style=&quot;border-color:rgba(232,121,249,0.2);background:rgba(232,121,249,0.04);&quot;><div class=&quot;req-title&quot; style=&quot;color:var(--heroin);&quot;>📋 Required Per Batch</div>12× Plant Pots &amp;nbsp;|&amp;nbsp; 24× Fertilizer &amp;nbsp;|&amp;nbsp; 24× Water</div>
+        <div class=&quot;sec-label&quot;>Log a Purchase</div>
+        <div class=&quot;supply-form&quot;>
+          <div class=&quot;form-row cols-2&quot;><div class=&quot;field-group&quot;><label>Item</label><select id=&quot;heroin-supply-item&quot;><option value=&quot;Plant Pots&quot;>Plant Pots</option><option value=&quot;Fertilizer&quot;>Fertilizer</option><option value=&quot;Water&quot;>Water</option></select></div><div class=&quot;field-group&quot;><label>Quantity</label><input type=&quot;number&quot; id=&quot;heroin-supply-qty&quot; placeholder=&quot;e.g. 24&quot; min=&quot;1&quot; oninput=&quot;calcSupplyTotal('heroin')&quot;></div></div>
+          <div class=&quot;form-row cols-3&quot;><div class=&quot;field-group&quot;><label>Price Per Item ($)</label><input type=&quot;number&quot; id=&quot;heroin-supply-price&quot; placeholder=&quot;0.00&quot; min=&quot;0&quot; step=&quot;0.01&quot; oninput=&quot;calcSupplyTotal('heroin')&quot;></div><div class=&quot;field-group&quot;><label>Total Cost (auto)</label><input type=&quot;text&quot; id=&quot;heroin-supply-total&quot; placeholder=&quot;—&quot; readonly style=&quot;background:var(--surface3);color:var(--red);border-color:var(--border2);cursor:default;font-weight:600;&quot;></div><div class=&quot;field-group&quot;><label>Note (optional)</label><input type=&quot;text&quot; id=&quot;heroin-supply-note&quot; placeholder=&quot;e.g. bulk buy&quot;></div></div>
+          <button class=&quot;btn-log&quot; style=&quot;background:var(--heroin);color:#000;&quot; onclick=&quot;logSupply('heroin')&quot;>+ LOG PURCHASE</button>
+        </div>
+        <div class=&quot;sec-label&quot;>Purchase History</div><div class=&quot;log-scroll&quot; id=&quot;heroin-supply-log&quot;></div>
+      </div>
+    </div>
+    <div class=&quot;panel&quot;>
+      <div class=&quot;accent-bar-top&quot; style=&quot;background:linear-gradient(to right,var(--heroin),transparent);&quot;></div>
+      <div class=&quot;panel-header&quot;><div class=&quot;panel-title&quot; style=&quot;color:var(--heroin);&quot;>💰 Sales Log</div><button class=&quot;clear-btn&quot; onclick=&quot;clearLog('heroin','sell')&quot;>Clear All</button></div>
+      <div class=&quot;panel-body&quot;>
+        <div class=&quot;sell-summary&quot; id=&quot;heroin-summary&quot;></div>
+        <div class=&quot;sec-label&quot;>Log a Sale</div>
+        <div class=&quot;supply-form&quot;>
+          <div class=&quot;form-row cols-2&quot;><div class=&quot;field-group&quot;><label>Units Sold</label><input type=&quot;number&quot; id=&quot;heroin-sell-units&quot; placeholder=&quot;0&quot; min=&quot;1&quot; oninput=&quot;calcPPU('heroin')&quot;></div><div class=&quot;field-group&quot;><label>Total Cash Value ($)</label><input type=&quot;number&quot; id=&quot;heroin-sell-total&quot; placeholder=&quot;0.00&quot; min=&quot;0&quot; step=&quot;0.01&quot; oninput=&quot;calcPPU('heroin')&quot;></div></div>
+          <div class=&quot;form-row cols-3&quot;><div class=&quot;field-group&quot;><label>Price Per Unit (auto)</label><input type=&quot;text&quot; id=&quot;heroin-sell-price&quot; placeholder=&quot;—&quot; readonly style=&quot;background:var(--surface3);color:var(--heroin);border-color:var(--border2);cursor:default;font-weight:600;&quot;></div><div class=&quot;field-group&quot;><label>Buyer (optional)</label><input type=&quot;text&quot; id=&quot;heroin-sell-buyer&quot; placeholder=&quot;e.g. street deal...&quot;></div><div style=&quot;display:flex;align-items:flex-end;&quot;><button class=&quot;btn-log&quot; style=&quot;background:var(--heroin);color:#000;width:100%;justify-content:center;&quot; onclick=&quot;logSell('heroin')&quot;>+ LOG SALE</button></div></div>
+        </div>
+        <div class=&quot;sec-label&quot;>Sale History</div><div class=&quot;log-scroll&quot; id=&quot;heroin-sell-log&quot;></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const STRAINS = ['OG Kush', 'Mac10', 'Madman'];
+let state = loadState() || { weed: { strains: { 'OG Kush':{units:0,batches:0,alert:10}, 'Mac10':{units:0,batches:0,alert:10}, 'Madman':{units:0,batches:0,alert:10} }, supplies: { 'Plant Pots':{units:0,alert:12}, 'Fertilizer':{units:0,alert:24}, 'Water':{units:0,alert:24} }, supplyLog:[], sellLog:[] }, moon: { product:{units:0,batches:0,alert:5}, supplies:{ 'Yeast':{units:0,alert:5}, 'Barley':{units:0,alert:5} }, supplyLog:[], sellLog:[] }, meth: { product:{units:0,batches:0,alert:5}, supplies:{ 'Paint Thinner':{units:0,alert:5} }, supplyLog:[], sellLog:[] }, heroin: { strains:{ 'Opium':{units:0,batches:0,alert:10} }, supplies:{ 'Plant Pots':{units:0,alert:12}, 'Fertilizer':{units:0,alert:24}, 'Water':{units:0,alert:24} }, supplyLog:[], sellLog:[] }, timer:{running:false,startTime:null,endTime:null}, heroinTimer:{running:false,startTime:null,endTime:null} };
+if (!state.weed.supplies) state.weed.supplies = { 'Plant Pots':{units:0,alert:12}, 'Fertilizer':{units:0,alert:24}, 'Water':{units:0,alert:24} };
+if (!state.moon.supplies) state.moon.supplies = { 'Yeast':{units:0,alert:5}, 'Barley':{units:0,alert:5} };
+if (!state.meth.supplies) state.meth.supplies = { 'Paint Thinner':{units:0,alert:5} };
+if (!state.heroin) state.heroin = {};
+if (!state.heroin.strains) state.heroin.strains = {};
+if (!state.heroin.strains['Opium']) state.heroin.strains['Opium'] = {units:0,batches:0,alert:10};
+if (!state.heroin.supplies) state.heroin.supplies = { 'Plant Pots':{units:0,alert:12}, 'Fertilizer':{units:0,alert:24}, 'Water':{units:0,alert:24} };
+if (!state.heroin.supplyLog) state.heroin.supplyLog = [];
+if (!state.heroin.sellLog) state.heroin.sellLog = [];
+if (!state.heroinTimer) state.heroinTimer = {running:false,startTime:null,endTime:null};
+function saveState() { try { localStorage.setItem('ledger_v2_state', JSON.stringify(state)); } catch(e){} }
+function loadState() { try { const s = localStorage.getItem('ledger_v2_state') || localStorage.getItem('ledger_state'); return s ? JSON.parse(s) : null; } catch(e) { return null; } }
+function saveNotes() { state.weedNotes = document.getElementById('weed-notes').value; saveState(); }
+function saveHeroinNotes() { state.heroinNotes = document.getElementById('heroin-notes').value; saveState(); }
+function loadNotes() { const wn=document.getElementById('weed-notes'); if(wn&amp;&amp;state.weedNotes) wn.value=state.weedNotes; const hn=document.getElementById('heroin-notes'); if(hn&amp;&amp;state.heroinNotes) hn.value=state.heroinNotes; }
+function showTab(tab, btn) { document.querySelectorAll('.page').forEach(p=>p.classList.remove('visible')); document.querySelectorAll('.tab-btn').forEach(b=>b.className='tab-btn'); document.getElementById('page-'+tab).classList.add('visible'); btn.classList.add('active-'+tab); }
+function renderWeedInventory() { const grid=document.getElementById('weed-inv-grid'); grid.innerHTML=''; STRAINS.forEach(strain=>{ const data=state.weed.strains[strain]; const isAlert=data.units<=data.alert&amp;&amp;data.units>=0; const card=document.createElement('div'); card.className='inv-card'+(isAlert?' alert':''); card.innerHTML=`<div class=&quot;inv-card-name&quot;>${strain}</div><div class=&quot;inv-unit-display&quot; style=&quot;color:var(--weed);&quot;>${data.units}</div><div class=&quot;inv-unit-label&quot;>units in stock</div><div class=&quot;inv-controls&quot;><button class=&quot;inv-btn minus&quot; onclick=&quot;adjustUnits('weed','${strain}',-1)&quot;>−</button><input class=&quot;inv-input&quot; type=&quot;number&quot; value=&quot;${data.units}&quot; min=&quot;0&quot; onchange=&quot;setUnits('weed','${strain}',this.value)&quot;><button class=&quot;inv-btn plus&quot; style=&quot;border-color:var(--weed);color:var(--weed);&quot; onclick=&quot;adjustUnits('weed','${strain}',1)&quot;>+</button></div><div class=&quot;inv-batches&quot;><span class=&quot;b-label&quot;>Batches Run</span><span class=&quot;b-val&quot; style=&quot;color:var(--weed);&quot;><button class=&quot;btn-small&quot; style=&quot;border-color:rgba(248,113,113,0.4);color:var(--red);&quot; onclick=&quot;removeWeedBatch('${strain}')&quot;>−1</button>&amp;nbsp;${data.batches}&amp;nbsp;<button class=&quot;btn-small&quot; style=&quot;border-color:var(--weed);color:var(--weed);&quot; onclick=&quot;addBatch('weed','${strain}')&quot;>+1</button></span></div><div class=&quot;alert-row&quot;>⚠ Alert at: <input class=&quot;alert-input&quot; type=&quot;number&quot; value=&quot;${data.alert}&quot; min=&quot;0&quot; onchange=&quot;setAlert('weed','${strain}',this.value)&quot;> units</div>`; grid.appendChild(card); }); updateBadge('weed'); }
+function renderHeroinInventory() { const grid=document.getElementById('heroin-inv-grid'); if(!grid) return; grid.innerHTML=''; if(!state.heroin||!state.heroin.strains||!state.heroin.strains['Opium']) return; const data=state.heroin.strains['Opium']; const isAlert=data.units<=data.alert&amp;&amp;data.units>=0; const card=document.createElement('div'); card.className='inv-card'+(isAlert?' alert':''); card.innerHTML=`<div class=&quot;inv-card-name&quot;>Opium</div><div class=&quot;inv-unit-display&quot; style=&quot;color:var(--heroin);&quot;>${data.units}</div><div class=&quot;inv-unit-label&quot;>units in stock</div><div class=&quot;inv-controls&quot;><button class=&quot;inv-btn minus&quot; onclick=&quot;adjustUnits('heroin','Opium',-1)&quot;>−</button><input class=&quot;inv-input&quot; type=&quot;number&quot; value=&quot;${data.units}&quot; min=&quot;0&quot; onchange=&quot;setUnits('heroin','Opium',this.value)&quot;><button class=&quot;inv-btn plus&quot; style=&quot;border-color:var(--heroin);color:var(--heroin);&quot; onclick=&quot;adjustUnits('heroin','Opium',1)&quot;>+</button></div><div class=&quot;inv-batches&quot;><span class=&quot;b-label&quot;>Batches Run</span><span class=&quot;b-val&quot; style=&quot;color:var(--heroin);&quot;><button class=&quot;btn-small&quot; style=&quot;border-color:rgba(248,113,113,0.4);color:var(--red);&quot; onclick=&quot;removeHeroinBatch()&quot;>−1</button>&amp;nbsp;${data.batches}&amp;nbsp;<button class=&quot;btn-small&quot; style=&quot;border-color:var(--heroin);color:var(--heroin);&quot; onclick=&quot;addBatch('heroin','Opium')&quot;>+1</button></span></div><div class=&quot;alert-row&quot;>⚠ Alert at: <input class=&quot;alert-input&quot; type=&quot;number&quot; value=&quot;${data.alert}&quot; min=&quot;0&quot; onchange=&quot;setAlert('heroin','Opium',this.value)&quot;> units</div>`; grid.appendChild(card); updateBadge('heroin'); }
+function renderSingleInventory(cat, label, color) { const grid=document.getElementById(cat+'-inv-grid'); grid.innerHTML=''; const data=cat==='moon'?state.moon.product:state.meth.product; const isAlert=data.units<=data.alert&amp;&amp;data.units>=0; const card=document.createElement('div'); card.className='inv-card'+(isAlert?' alert':''); card.style.maxWidth='220px'; card.innerHTML=`<div class=&quot;inv-card-name&quot;>${label}</div><div class=&quot;inv-unit-display&quot; style=&quot;color:${color};&quot;>${data.units}</div><div class=&quot;inv-unit-label&quot;>units in stock</div><div class=&quot;inv-controls&quot;><button class=&quot;inv-btn minus&quot; onclick=&quot;adjustUnits('${cat}',null,-1)&quot;>−</button><input class=&quot;inv-input&quot; type=&quot;number&quot; value=&quot;${data.units}&quot; min=&quot;0&quot; onchange=&quot;setUnits('${cat}',null,this.value)&quot;><button class=&quot;inv-btn plus&quot; style=&quot;border-color:${color};color:${color};&quot; onclick=&quot;adjustUnits('${cat}',null,1)&quot;>+</button></div><div class=&quot;inv-batches&quot;><span class=&quot;b-label&quot;>Batches Run</span><span class=&quot;b-val&quot; style=&quot;color:${color};&quot;><button class=&quot;btn-small&quot; style=&quot;border-color:rgba(248,113,113,0.4);color:var(--red);&quot; onclick=&quot;removeBatch('${cat}')&quot;>−1</button>&amp;nbsp;${data.batches}&amp;nbsp;<button class=&quot;btn-small&quot; style=&quot;border-color:${color};color:${color};&quot; onclick=&quot;addBatch('${cat}',null)&quot;>+1</button></span></div><div class=&quot;alert-row&quot;>⚠ Alert at: <input class=&quot;alert-input&quot; type=&quot;number&quot; value=&quot;${data.alert}&quot; min=&quot;0&quot; onchange=&quot;setAlert('${cat}',null,this.value)&quot;> units</div>`; grid.appendChild(card); if(cat==='moon'){const ev=(data.units||0)*245;const vc=document.createElement('div');vc.className='inv-card';vc.style.cssText='border-color:rgba(251,191,36,0.3);background:rgba(251,191,36,0.04);max-width:220px;';vc.innerHTML=`<div class=&quot;inv-card-name&quot; style=&quot;color:var(--gold);&quot;>💰 Est. Value</div><div class=&quot;inv-unit-display&quot; style=&quot;color:var(--gold);font-size:28px;&quot;>$${ev.toLocaleString()}</div><div class=&quot;inv-unit-label&quot;>at $245/bottle</div>`;grid.appendChild(vc);} if(cat==='meth'){const ev=(data.units||0)*105;const vc=document.createElement('div');vc.className='inv-card';vc.style.cssText='border-color:rgba(251,191,36,0.3);background:rgba(251,191,36,0.04);max-width:220px;';vc.innerHTML=`<div class=&quot;inv-card-name&quot; style=&quot;color:var(--gold);&quot;>💰 Est. Value</div><div class=&quot;inv-unit-display&quot; style=&quot;color:var(--gold);font-size:28px;&quot;>$${ev.toLocaleString()}</div><div class=&quot;inv-unit-label&quot;>at $105/unit</div>`;grid.appendChild(vc);} updateBadge(cat); }
+function renderSupplyInventory(cat, color) { const supplies=cat==='weed'?state.weed.supplies:cat==='moon'?state.moon.supplies:cat==='heroin'?state.heroin.supplies:state.meth.supplies; const grid=document.getElementById(cat+'-supply-inv-grid'); if(!grid) return; grid.innerHTML=''; Object.entries(supplies).forEach(([item,data])=>{ const isAlert=data.units<=data.alert; const card=document.createElement('div'); card.className='inv-card'+(isAlert?' alert':''); const si=item.replace(/'/g,&quot;\\'&quot;); card.innerHTML=`<div class=&quot;inv-card-name&quot;>${item}</div><div class=&quot;inv-unit-display&quot; style=&quot;color:${color};&quot;>${data.units}</div><div class=&quot;inv-unit-label&quot;>in stock</div><div class=&quot;inv-controls&quot;><button class=&quot;inv-btn minus&quot; onclick=&quot;adjustSupply('${cat}','${si}',-1)&quot;>−</button><input class=&quot;inv-input&quot; type=&quot;number&quot; value=&quot;${data.units}&quot; min=&quot;0&quot; onchange=&quot;setSupply('${cat}','${si}',this.value)&quot;><button class=&quot;inv-btn plus&quot; style=&quot;border-color:${color};color:${color};&quot; onclick=&quot;adjustSupply('${cat}','${si}',1)&quot;>+</button></div><div class=&quot;alert-row&quot;>⚠ Alert at: <input class=&quot;alert-input&quot; type=&quot;number&quot; value=&quot;${data.alert}&quot; min=&quot;0&quot; onchange=&quot;setSupplyAlert('${cat}','${si}',this.value)&quot;> units</div>`; grid.appendChild(card); }); if(cat==='moon'){const y=(supplies['Yeast']||{}).units||0;const b=(supplies['Barley']||{}).units||0;const pr=Math.min(y,b);const py=pr*6;const lim=y<b?'Need more Yeast':b<y?'Need more Barley':'Balanced';const d=document.createElement('div');d.style.cssText='grid-column:1/-1;border-top:1px dashed var(--border2);margin:4px 0;';grid.appendChild(d);const rc=document.createElement('div');rc.className='inv-card';rc.style.cssText='border-color:rgba(251,146,60,0.35);background:rgba(251,146,60,0.04);';rc.innerHTML=`<div class=&quot;inv-card-name&quot; style=&quot;color:var(--moon);&quot;>🍶 Potential Runs</div><div class=&quot;inv-unit-display&quot; style=&quot;color:var(--moon);font-size:36px;&quot;>${pr}</div><div class=&quot;inv-unit-label&quot;>batches ready</div><div style=&quot;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--muted);&quot;>${lim}</div>`;grid.appendChild(rc);const yc=document.createElement('div');yc.className='inv-card';yc.style.cssText='border-color:rgba(251,146,60,0.35);background:rgba(251,146,60,0.04);';yc.innerHTML=`<div class=&quot;inv-card-name&quot; style=&quot;color:var(--moon);&quot;>📦 Potential Yield</div><div class=&quot;inv-unit-display&quot; style=&quot;color:var(--moon);font-size:36px;&quot;>${py}</div><div class=&quot;inv-unit-label&quot;>moonshine units</div>`;grid.appendChild(yc);} if(cat==='meth'){const pt=(supplies['Paint Thinner']||{}).units||0;const my=pt*30;const mg=my*105;const d=document.createElement('div');d.style.cssText='grid-column:1/-1;border-top:1px dashed var(--border2);margin:4px 0;';grid.appendChild(d);const yc=document.createElement('div');yc.className='inv-card';yc.style.cssText='border-color:rgba(56,189,248,0.35);background:rgba(56,189,248,0.04);';yc.innerHTML=`<div class=&quot;inv-card-name&quot; style=&quot;color:var(--meth);&quot;>🧪 Potential Yield</div><div class=&quot;inv-unit-display&quot; style=&quot;color:var(--meth);font-size:36px;&quot;>${my}</div><div class=&quot;inv-unit-label&quot;>meth units</div>`;grid.appendChild(yc);const pc=document.createElement('div');pc.className='inv-card';pc.style.cssText='border-color:rgba(74,222,128,0.3);background:rgba(74,222,128,0.04);';pc.innerHTML=`<div class=&quot;inv-card-name&quot; style=&quot;color:var(--green);&quot;>💵 Potential Profit</div><div class=&quot;inv-unit-display&quot; style=&quot;color:var(--green);font-size:30px;&quot;>$${mg.toLocaleString()}</div><div class=&quot;inv-unit-label&quot;>gross at $105/unit</div>`;grid.appendChild(pc);} }
+function adjustSupply(cat,item,delta){const s=cat==='weed'?state.weed.supplies:cat==='moon'?state.moon.supplies:cat==='heroin'?state.heroin.supplies:state.meth.supplies;s[item].units=Math.max(0,(s[item].units||0)+delta);saveState();renderAll();}
+function setSupply(cat,item,val){const s=cat==='weed'?state.weed.supplies:cat==='moon'?state.moon.supplies:cat==='heroin'?state.heroin.supplies:state.meth.supplies;s[item].units=Math.max(0,parseInt(val)||0);saveState();renderAll();}
+function setSupplyAlert(cat,item,val){const s=cat==='weed'?state.weed.supplies:cat==='moon'?state.moon.supplies:cat==='heroin'?state.heroin.supplies:state.meth.supplies;s[item].alert=Math.max(0,parseInt(val)||0);saveState();renderAll();}
+function adjustUnits(cat,strain,delta){if(cat==='weed'){state.weed.strains[strain].units=Math.max(0,(state.weed.strains[strain].units||0)+delta);}else if(cat==='heroin'){state.heroin.strains[strain].units=Math.max(0,(state.heroin.strains[strain].units||0)+delta);}else{const p=cat==='moon'?state.moon.product:state.meth.product;p.units=Math.max(0,(p.units||0)+delta);}saveState();renderAll();}
+function setUnits(cat,strain,val){const v=Math.max(0,parseInt(val)||0);if(cat==='weed')state.weed.strains[strain].units=v;else if(cat==='heroin')state.heroin.strains[strain].units=v;else if(cat==='moon')state.moon.product.units=v;else state.meth.product.units=v;saveState();renderAll();}
+function setAlert(cat,strain,val){const v=Math.max(0,parseInt(val)||0);if(cat==='weed')state.weed.strains[strain].alert=v;else if(cat==='heroin')state.heroin.strains[strain].alert=v;else if(cat==='moon')state.moon.product.alert=v;else state.meth.product.alert=v;saveState();renderAll();}
+function addBatch(cat,strain){if(cat==='weed'){const w=state.weed.supplies['Water'].units||0;const f=state.weed.supplies['Fertilizer'].units||0;if(w<24||f<24){alert('Need 24 Water and 24 Fertilizer!');return;}state.weed.strains[strain].batches++;state.weed.supplies['Water'].units=w-24;state.weed.supplies['Fertilizer'].units=f-24;invSubtract('Water',24);invSubtract('Fertilizer',24);}else if(cat==='heroin'){const w=state.heroin.supplies['Water'].units||0;const f=state.heroin.supplies['Fertilizer'].units||0;if(w<24||f<24){alert('Need 24 Water and 24 Fertilizer!');return;}state.heroin.strains['Opium'].batches++;state.heroin.supplies['Water'].units=w-24;state.heroin.supplies['Fertilizer'].units=f-24;invSubtract('Water',24);invSubtract('Fertilizer',24);}else if(cat==='moon'){const y=state.moon.supplies['Yeast'].units||0;const b=state.moon.supplies['Barley'].units||0;if(y<1||b<1){alert('Need 1 Yeast and 1 Barley!');return;}state.moon.product.batches++;state.moon.product.units=(state.moon.product.units||0)+6;state.moon.supplies['Yeast'].units=y-1;state.moon.supplies['Barley'].units=b-1;invSubtract('Yeast',1);invSubtract('Barley',1);invAdd('Moonshine',6,245);}else if(cat==='meth'){const t=state.meth.supplies['Paint Thinner'].units||0;if(t<1){alert('Need 1 Paint Thinner!');return;}state.meth.product.batches++;state.meth.product.units=(state.meth.product.units||0)+30;state.meth.supplies['Paint Thinner'].units=t-1;invSubtract('Paint Thinner',1);invAdd('Meth',30,105);}saveState();renderAll();}
+function removeWeedBatch(strain){if(state.weed.strains[strain].batches<=0)return;state.weed.strains[strain].batches--;state.weed.supplies['Water'].units=(state.weed.supplies['Water'].units||0)+24;state.weed.supplies['Fertilizer'].units=(state.weed.supplies['Fertilizer'].units||0)+24;saveState();renderAll();}
+function removeHeroinBatch(){if(state.heroin.strains['Opium'].batches<=0)return;state.heroin.strains['Opium'].batches--;state.heroin.supplies['Water'].units=(state.heroin.supplies['Water'].units||0)+24;state.heroin.supplies['Fertilizer'].units=(state.heroin.supplies['Fertilizer'].units||0)+24;saveState();renderAll();}
+function removeBatch(cat){if(cat==='moon'){if(state.moon.product.batches<=0)return;state.moon.product.batches--;state.moon.product.units=Math.max(0,(state.moon.product.units||0)-6);state.moon.supplies['Yeast'].units=(state.moon.supplies['Yeast'].units||0)+1;state.moon.supplies['Barley'].units=(state.moon.supplies['Barley'].units||0)+1;}else if(cat==='meth'){if(state.meth.product.batches<=0)return;state.meth.product.batches--;state.meth.product.units=Math.max(0,(state.meth.product.units||0)-30);state.meth.supplies['Paint Thinner'].units=(state.meth.supplies['Paint Thinner'].units||0)+1;}saveState();renderAll();}
+function updateBadge(cat){let t=0;if(cat==='weed')STRAINS.forEach(s=>t+=state.weed.strains[s].units);else if(cat==='heroin')t=state.heroin.strains['Opium'].units;else if(cat==='moon')t=state.moon.product.units;else t=state.meth.product.units;document.getElementById('badge-'+cat).textContent=t;}
+function calcSupplyTotal(cat){const q=parseFloat(document.getElementById(cat+'-supply-qty').value)||0;const p=parseFloat(document.getElementById(cat+'-supply-price').value)||0;const el=document.getElementById(cat+'-supply-total');if(q>0&amp;&amp;p>0){el.value='-$'+(q*p).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}else{el.value='';el.placeholder='—';}}
+function logSupply(cat){const item=document.getElementById(cat+'-supply-item').value;const qty=parseInt(document.getElementById(cat+'-supply-qty').value)||0;const price=parseFloat(document.getElementById(cat+'-supply-price').value)||0;const note=document.getElementById(cat+'-supply-note').value.trim();if(!qty||!price){alert('Enter quantity and price.');return;}const entry={id:Date.now(),item,qty,price,total:qty*price,note,time:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),date:new Date().toLocaleDateString()};if(cat==='weed')state.weed.supplyLog.unshift(entry);else if(cat==='moon')state.moon.supplyLog.unshift(entry);else if(cat==='heroin')state.heroin.supplyLog.unshift(entry);else state.meth.supplyLog.unshift(entry);const supplies=cat==='weed'?state.weed.supplies:cat==='moon'?state.moon.supplies:cat==='heroin'?state.heroin.supplies:state.meth.supplies;if(supplies[item]!==undefined)supplies[item].units=(supplies[item].units||0)+qty;document.getElementById(cat+'-supply-qty').value='';document.getElementById(cat+'-supply-price').value='';document.getElementById(cat+'-supply-total').value='';document.getElementById(cat+'-supply-note').value='';invAdd(item, qty, 0);saveState();renderAll();}
+function renderSupplyLog(cat){const log=cat==='weed'?state.weed.supplyLog:cat==='moon'?state.moon.supplyLog:cat==='heroin'?state.heroin.supplyLog:state.meth.supplyLog;const c=document.getElementById(cat+'-supply-log');if(!c)return;if(!log.length){c.innerHTML='<div class=&quot;empty-log&quot;>No purchases logged yet</div>';return;}c.innerHTML=log.map(e=>{const tot=e.total!=null?e.total:e.price;const pi=e.qty>0?(tot/e.qty):e.price;return`<div class=&quot;log-entry&quot;><div class=&quot;log-dot&quot;></div><div class=&quot;log-entry-body&quot;><div class=&quot;log-entry-title&quot;>${e.item} <span style=&quot;color:var(--muted);font-weight:400;&quot;>× ${e.qty}</span>${e.note?' <span style=&quot;color:var(--muted);font-size:11px;&quot;>— '+e.note+'</span>':''}</div><div class=&quot;log-entry-sub&quot;>${e.date} at ${e.time} · $${fmt(pi)}/item</div></div><div class=&quot;log-entry-cost&quot;>−$${fmt(tot)}</div><button class=&quot;log-delete&quot; onclick=&quot;deleteEntry('${cat}','supply',${e.id})&quot;>✕</button></div>`;}).join('');}
+function calcPPU(cat){const u=parseFloat(document.getElementById(cat+'-sell-units').value)||0;const t=parseFloat(document.getElementById(cat+'-sell-total').value)||0;const pe=document.getElementById(cat+'-sell-price');if(u>0&amp;&amp;t>0){pe.value='$'+(t/u).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}else{pe.value='';pe.placeholder='—';}}
+function logSell(cat){const units=parseInt(document.getElementById(cat+'-sell-units').value)||0;const total=parseFloat(document.getElementById(cat+'-sell-total').value)||0;const buyer=document.getElementById(cat+'-sell-buyer')?.value.trim()||'';const strain=cat==='weed'?document.getElementById('weed-sell-strain').value:null;if(!units||!total){alert('Enter units sold and total value.');return;}const entry={id:Date.now(),units,price:total/units,buyer,strain,total,time:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),date:new Date().toLocaleDateString()};if(cat==='weed')state.weed.sellLog.unshift(entry);else if(cat==='moon')state.moon.sellLog.unshift(entry);else if(cat==='heroin')state.heroin.sellLog.unshift(entry);else state.meth.sellLog.unshift(entry);if(cat==='weed'&amp;&amp;strain){state.weed.strains[strain].units=Math.max(0,(state.weed.strains[strain].units||0)-units);invSubtract(strain,units);}else if(cat==='heroin'){state.heroin.strains['Opium'].units=Math.max(0,(state.heroin.strains['Opium'].units||0)-units);invSubtract('Opium',units);}else if(cat==='moon'){state.moon.product.units=Math.max(0,(state.moon.product.units||0)-units);invSubtract('Moonshine',units);}else if(cat==='meth'){state.meth.product.units=Math.max(0,(state.meth.product.units||0)-units);invSubtract('Meth',units);}document.getElementById(cat+'-sell-units').value='';document.getElementById(cat+'-sell-total').value='';document.getElementById(cat+'-sell-price').value='';if(document.getElementById(cat+'-sell-buyer'))document.getElementById(cat+'-sell-buyer').value='';saveState();renderAll();}
+function renderSellLog(cat){const log=cat==='weed'?state.weed.sellLog:cat==='moon'?state.moon.sellLog:cat==='heroin'?state.heroin.sellLog:state.meth.sellLog;const c=document.getElementById(cat+'-sell-log');if(!c)return;if(!log.length){c.innerHTML='<div class=&quot;empty-log&quot;>No sales logged yet</div>';return;}c.innerHTML=log.map(e=>`<div class=&quot;log-entry&quot;><div class=&quot;log-dot&quot; style=&quot;background:var(--green);&quot;></div><div class=&quot;log-entry-body&quot;><div class=&quot;log-entry-title&quot;>${e.strain?e.strain+' — ':''}${e.units} units @ $${fmt(e.price)}/unit${e.buyer?' <span style=&quot;color:var(--muted);font-size:11px;&quot;>→ '+e.buyer+'</span>':''}</div><div class=&quot;log-entry-sub&quot;>${e.date} at ${e.time}</div></div><div class=&quot;log-entry-revenue&quot;>+$${fmt(e.total)}</div><button class=&quot;log-delete&quot; onclick=&quot;deleteEntry('${cat}','sell',${e.id})&quot;>✕</button></div>`).join('');}
+function renderSummary(cat){const sl=cat==='weed'?state.weed.supplyLog:cat==='moon'?state.moon.supplyLog:cat==='heroin'?state.heroin.supplyLog:state.meth.supplyLog;const rl=cat==='weed'?state.weed.sellLog:cat==='moon'?state.moon.sellLog:cat==='heroin'?state.heroin.sellLog:state.meth.sellLog;const tc=sl.reduce((s,e)=>s+(e.total!=null?e.total:e.price),0);const tr=rl.reduce((s,e)=>s+e.total,0);const p=tr-tc;const el=document.getElementById(cat+'-summary');if(!el)return;const pc=p>0?'pos':p<0?'neg':'zero';el.innerHTML=`<div class=&quot;sum-card&quot;><div class=&quot;sc-label&quot;>Supply Cost</div><div class=&quot;sc-val cost&quot;>−$${fmt(tc)}</div></div><div class=&quot;sum-card&quot;><div class=&quot;sc-label&quot;>Revenue</div><div class=&quot;sc-val revenue&quot;>+$${fmt(tr)}</div></div><div class=&quot;sum-card&quot;><div class=&quot;sc-label&quot;>Net Profit</div><div class=&quot;sc-val profit ${pc}&quot;>${p>=0?'+':''}$${fmt(p)}</div></div>`;}
+function renderGlobalStats(){let tc=0,tr=0,runs=0;['weed','moon','meth','heroin'].forEach(cat=>{const sl=cat==='weed'?state.weed.supplyLog:cat==='moon'?state.moon.supplyLog:cat==='heroin'?state.heroin.supplyLog:state.meth.supplyLog;const rl=cat==='weed'?state.weed.sellLog:cat==='moon'?state.moon.sellLog:cat==='heroin'?state.heroin.sellLog:state.meth.sellLog;tc+=sl.reduce((s,e)=>s+(e.total!=null?e.total:e.price),0);tr+=rl.reduce((s,e)=>s+e.total,0);});STRAINS.forEach(s=>runs+=state.weed.strains[s].batches);runs+=state.moon.product.batches+state.meth.product.batches+state.heroin.strains['Opium'].batches;const p=tr-tc;document.getElementById('global-cost').textContent='-$'+fmt(tc);document.getElementById('global-revenue').textContent='+$'+fmt(tr);const gp=document.getElementById('global-profit');gp.textContent=(p>=0?'+':'')+' $'+fmt(Math.abs(p));gp.className='hs-val '+(p>0?'pos':p<0?'neg':'');document.getElementById('global-runs').textContent=runs;}
+function deleteEntry(cat,type,id){const key=type==='supply'?'supplyLog':'sellLog';if(cat==='weed')state.weed[key]=state.weed[key].filter(e=>e.id!==id);else if(cat==='moon')state.moon[key]=state.moon[key].filter(e=>e.id!==id);else if(cat==='heroin')state.heroin[key]=state.heroin[key].filter(e=>e.id!==id);else state.meth[key]=state.meth[key].filter(e=>e.id!==id);saveState();renderAll();}
+function clearLog(cat,type){if(!confirm('Clear all '+type+' entries for '+cat+'?'))return;const key=type==='supply'?'supplyLog':'sellLog';if(cat==='weed')state.weed[key]=[];else if(cat==='moon')state.moon[key]=[];else if(cat==='heroin')state.heroin[key]=[];else state.meth[key]=[];saveState();renderAll();}
+let timerInterval=null;
+function toggleTimer(){if(state.timer.running){clearInterval(timerInterval);state.timer.running=false;state.timer.startTime=null;state.timer.endTime=null;document.getElementById('weed-timer-btn').textContent='START';document.getElementById('weed-timer-btn').classList.remove('stop');document.getElementById('weed-timer').textContent='30:00';document.getElementById('weed-timer-fill').style.width='0%';document.getElementById('weed-timer-status').textContent='Tap START to begin a 30-min grow cycle';document.getElementById('weed-timer').classList.remove('done');}else{const D=30*60*1000;state.timer.running=true;state.timer.startTime=Date.now();state.timer.endTime=Date.now()+D;document.getElementById('weed-timer-btn').textContent='STOP';document.getElementById('weed-timer-btn').classList.add('stop');saveState();tickTimer();timerInterval=setInterval(tickTimer,1000);}}
+function tickTimer(){if(!state.timer.running)return;const now=Date.now();const rem=Math.max(0,state.timer.endTime-now);const D=30*60*1000;const pct=Math.min(100,((now-state.timer.startTime)/D)*100);const m=Math.floor(rem/60000);const s=Math.floor((rem%60000)/1000);const d=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;document.getElementById('weed-timer').textContent=d;document.getElementById('weed-timer-fill').style.width=pct+'%';if(rem<=0){clearInterval(timerInterval);state.timer.running=false;document.getElementById('weed-timer').textContent='READY';document.getElementById('weed-timer').classList.add('done');document.getElementById('weed-timer-status').textContent='✅ Grow complete!';document.getElementById('weed-timer-btn').textContent='RESET';document.getElementById('weed-timer-btn').classList.remove('stop');document.getElementById('weed-timer-fill').style.width='100%';document.getElementById('weed-timer-fill').style.background='var(--gold)';saveState();}else{document.getElementById('weed-timer-status').textContent=`🌱 Growing... ${d} remaining`;}}
+function resumeTimer(){if(state.timer.running&amp;&amp;state.timer.endTime>Date.now()){timerInterval=setInterval(tickTimer,1000);document.getElementById('weed-timer-btn').textContent='STOP';document.getElementById('weed-timer-btn').classList.add('stop');tickTimer();}else if(state.timer.running){state.timer.running=false;saveState();}}
+let heroinTimerInterval=null;
+function toggleHeroinTimer(){if(state.heroinTimer.running){clearInterval(heroinTimerInterval);state.heroinTimer.running=false;state.heroinTimer.startTime=null;state.heroinTimer.endTime=null;document.getElementById('heroin-timer-btn').textContent='START';document.getElementById('heroin-timer-btn').classList.remove('stop');document.getElementById('heroin-timer').textContent='30:00';document.getElementById('heroin-timer-fill').style.width='0%';document.getElementById('heroin-timer-fill').style.background='var(--heroin)';document.getElementById('heroin-timer-status').textContent='Tap START to begin a 30-min grow cycle';document.getElementById('heroin-timer').classList.remove('done');}else{const D=30*60*1000;state.heroinTimer.running=true;state.heroinTimer.startTime=Date.now();state.heroinTimer.endTime=Date.now()+D;document.getElementById('heroin-timer-btn').textContent='STOP';document.getElementById('heroin-timer-btn').classList.add('stop');saveState();tickHeroinTimer();heroinTimerInterval=setInterval(tickHeroinTimer,1000);}}
+function tickHeroinTimer(){if(!state.heroinTimer.running)return;const now=Date.now();const rem=Math.max(0,state.heroinTimer.endTime-now);const D=30*60*1000;const pct=Math.min(100,((now-state.heroinTimer.startTime)/D)*100);const m=Math.floor(rem/60000);const s=Math.floor((rem%60000)/1000);const d=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;document.getElementById('heroin-timer').textContent=d;document.getElementById('heroin-timer-fill').style.width=pct+'%';if(rem<=0){clearInterval(heroinTimerInterval);state.heroinTimer.running=false;document.getElementById('heroin-timer').textContent='READY';document.getElementById('heroin-timer').classList.add('done');document.getElementById('heroin-timer-status').textContent='✅ Grow complete!';document.getElementById('heroin-timer-btn').textContent='RESET';document.getElementById('heroin-timer-btn').classList.remove('stop');document.getElementById('heroin-timer-fill').style.width='100%';document.getElementById('heroin-timer-fill').style.background='var(--gold)';saveState();}else{document.getElementById('heroin-timer-status').textContent=`🌺 Growing... ${d} remaining`;}}
+function resumeHeroinTimer(){if(state.heroinTimer.running&amp;&amp;state.heroinTimer.endTime>Date.now()){heroinTimerInterval=setInterval(tickHeroinTimer,1000);document.getElementById('heroin-timer-btn').textContent='STOP';document.getElementById('heroin-timer-btn').classList.add('stop');tickHeroinTimer();}else if(state.heroinTimer.running){state.heroinTimer.running=false;saveState();}}
+function fmt(n){if(isNaN(n))return'0';return Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2});}
+
+// ══════════════════════════════════════════
+//  INVENTORY TRACKER SYNC
+//  Reads/writes inv_materials in localStorage
+//  which is shared with the Material Inventory Tracker iframe
+// ══════════════════════════════════════════
+function getInvMaterials() {
+    try { return JSON.parse(localStorage.getItem('inv_materials') || '[]'); } catch(e) { return []; }
+}
+function setInvMaterials(inv) {
+    try { localStorage.setItem('inv_materials', JSON.stringify(inv)); } catch(e) {}
+}
+
+// Add quantity to an inventory item (creates it if it doesn't exist)
+function invAdd(name, qty, salePrice) {
+    if (!name || qty <= 0) return;
+    const inv = getInvMaterials();
+    const existing = inv.find(i => i.name.toLowerCase() === name.toLowerCase());
+    if (existing) {
+        existing.quantity += qty;
+    } else {
+        inv.push({ id: Date.now() + Math.floor(Math.random() * 10000), name, quantity: qty, salePrice: salePrice || 0 });
+    }
+    setInvMaterials(inv);
+}
+
+// Subtract quantity from an inventory item (floor at 0)
+function invSubtract(name, qty) {
+    if (!name || qty <= 0) return;
+    const inv = getInvMaterials();
+    const existing = inv.find(i => i.name.toLowerCase() === name.toLowerCase());
+    if (existing) { existing.quantity = Math.max(0, existing.quantity - qty); setInvMaterials(inv); }
+}
+
+function renderAll(){renderWeedInventory();renderSupplyInventory('weed','var(--weed)');renderSingleInventory('moon','Moonshine','var(--moon)');renderSupplyInventory('moon','var(--moon)');renderSingleInventory('meth','Meth','var(--meth)');renderSupplyInventory('meth','var(--meth)');renderHeroinInventory();renderSupplyInventory('heroin','var(--heroin)');renderSupplyLog('weed');renderSellLog('weed');renderSummary('weed');renderSupplyLog('moon');renderSellLog('moon');renderSummary('moon');renderSupplyLog('meth');renderSellLog('meth');renderSummary('meth');renderSupplyLog('heroin');renderSellLog('heroin');renderSummary('heroin');renderGlobalStats();loadNotes();}
+renderAll(); resumeTimer(); resumeHeroinTimer();
+</script>
+</body>
+</html>">
+        </iframe>
+    </div>
+
+</main>
+
+<!-- BACKUP MODAL -->
+<div id="backupOverlay" class="hub-modal-overlay">
+    <div class="hub-modal">
+        <div class="hub-modal-header">
+            <div>
+                <div class="hub-modal-title">💾 Backup &amp; Restore</div>
+                <div class="hub-modal-sub">All tool data · localStorage snapshot</div>
+            </div>
+            <button class="hub-close-btn" id="closeBackupBtn">✕</button>
+        </div>
+        <div class="hub-modal-body">
+
+            <div class="hub-modal-section">
+                <div class="hub-section-header">
+                    <span class="hub-section-icon">📤</span>
+                    <div>
+                        <div class="hub-section-title">Export Backup</div>
+                        <div class="hub-section-desc">Downloads all data as a .json file</div>
+                    </div>
+                </div>
+                <div id="backupSummary" class="hub-mono-box">Loading...</div>
+                <button class="hub-action-btn hub-btn-export" id="exportBtn">⬇ Download Backup File</button>
+            </div>
+
+            <div class="hub-modal-section">
+                <div class="hub-section-header">
+                    <span class="hub-section-icon">📥</span>
+                    <div>
+                        <div class="hub-section-title">Restore Backup</div>
+                        <div class="hub-section-desc">Load a previously exported .json backup</div>
+                    </div>
+                </div>
+                <div class="hub-drop-zone" id="dropZone">
+                    <div class="hub-drop-icon">📂</div>
+                    <div class="hub-drop-text">Drop .json file here or <span style="color:#00d4ff">click to browse</span></div>
+                    <input type="file" id="restoreFileInput" accept=".json" style="display:none">
+                </div>
+                <div class="hub-label">OR PASTE JSON DIRECTLY</div>
+                <textarea class="hub-textarea" id="restorePaste" placeholder='{"backup_version": 1, ...}'></textarea>
+                <div id="restorePreview" class="hub-mono-box" style="display:none;margin-top:10px;"></div>
+                <div id="restoreError" class="hub-error"></div>
+                <button class="hub-action-btn hub-btn-restore" id="restoreBtn" disabled>⬆ Restore &amp; Reload</button>
+            </div>
+
+        </div>
+        <div class="hub-modal-footer">
+            <p>⚠ Restore overwrites ALL current data · Export a backup first to be safe</p>
+        </div>
+    </div>
+</div>
+
+<script>
+(function() {
+    // CLOCK
+    function updateClock() {
+        var now = new Date();
+        document.getElementById('navClock').textContent =
+            now.toLocaleTimeString('en-US', { hour12: false });
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    // TAB SWITCHING
+    var navTabs  = document.querySelectorAll('.nav-tab:not(.coming-soon)');
+    var panels   = document.querySelectorAll('.tool-panel');
+    navTabs.forEach(function(tab) {
+        tab.addEventListener('click', function() {
+            var target = tab.dataset.target;
+            navTabs.forEach(function(t) { t.classList.remove('active'); });
+            panels.forEach(function(p)  { p.classList.remove('active'); });
+            tab.classList.add('active');
+            var panel = document.getElementById(target);
+            if (panel) panel.classList.add('active');
+        });
+    });
+
+    // BACKUP KEYS
+    var BACKUP_KEYS = [
+        'inv_materials', 'inv_sales', 'inv_recipes', 'inv_craft',
+        'inv_depositLog', 'inv_theme', 'ledger_v2_state', 'ledger_state'
+    ];
+
+    // OPEN / CLOSE
+    function openBackupModal() {
+        refreshSummary();
+        document.getElementById('backupOverlay').classList.add('open');
+    }
+    function closeBackupModal() {
+        document.getElementById('backupOverlay').classList.remove('open');
+        document.getElementById('restorePaste').value = '';
+        document.getElementById('restorePreview').style.display = 'none';
+        document.getElementById('restoreError').style.display   = 'none';
+        document.getElementById('restoreBtn').disabled = true;
+        delete document.getElementById('restoreBtn').dataset.json;
+    }
+
+    // SUMMARY
+    function refreshSummary() {
+        var inv      = JSON.parse(localStorage.getItem('inv_materials')  || '[]');
+        var sales    = JSON.parse(localStorage.getItem('inv_sales')      || '[]');
+        var recipes  = JSON.parse(localStorage.getItem('inv_recipes')    || '[]');
+        var deps     = JSON.parse(localStorage.getItem('inv_depositLog') || '[]');
+        var drugRaw  = localStorage.getItem('ledger_v2_state') || localStorage.getItem('ledger_state') || 'null';
+        var drug     = JSON.parse(drugRaw);
+
+        var weedUnits = 0;
+        if (drug && drug.weed && drug.weed.strains) {
+            ['OG Kush','Mac10','Madman'].forEach(function(k) {
+                weedUnits += (drug.weed.strains[k] && drug.weed.strains[k].units) || 0;
+            });
+        }
+        var moonUnits = (drug && drug.moon && drug.moon.product && drug.moon.product.units) || 0;
+        var methUnits = (drug && drug.meth && drug.meth.product && drug.meth.product.units) || 0;
+
+        var lines = [
+            'INVENTORY ITEMS   : ' + inv.length,
+            'SALES RECORDS     : ' + sales.length,
+            'RECIPES           : ' + recipes.length,
+            'DEPOSIT ENTRIES   : ' + deps.length,
+            'DRUG DATA         : weed=' + weedUnits + '  moon=' + moonUnits + '  meth=' + methUnits,
+            '',
+            'SNAPSHOT TIME     : ' + new Date().toLocaleString()
+        ];
+        document.getElementById('backupSummary').textContent = lines.join(String.fromCharCode(10));
+    }
+
+    // EXPORT
+    function exportBackup() {
+        var snapshot = { backup_version: 1, exported_at: new Date().toISOString(), data: {} };
+        BACKUP_KEYS.forEach(function(key) {
+            var val = localStorage.getItem(key);
+            if (val !== null) snapshot.data[key] = val;
+        });
+        var blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json' });
+        var url  = URL.createObjectURL(blob);
+        var a    = document.createElement('a');
+        a.href     = url;
+        a.download = 'ops_hub_backup_' + new Date().toISOString().slice(0, 10) + '.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    }
+
+    // PARSE RESTORE
+    function showErr(msg) {
+        var el = document.getElementById('restoreError');
+        el.textContent   = msg;
+        el.style.display = 'block';
+        document.getElementById('restorePreview').style.display = 'none';
+        document.getElementById('restoreBtn').disabled = true;
+        delete document.getElementById('restoreBtn').dataset.json;
+    }
+
+    function parseRestore(jsonStr) {
+        document.getElementById('restoreError').style.display   = 'none';
+        document.getElementById('restorePreview').style.display = 'none';
+        document.getElementById('restoreBtn').disabled = true;
+
+        var parsed;
+        try { parsed = JSON.parse(jsonStr.trim()); }
+        catch(e) { showErr('Invalid JSON — could not parse the file.'); return; }
+
+        if (!parsed.backup_version || !parsed.data) {
+            showErr('Not a valid OPS HUB backup file. Missing backup_version or data.');
+            return;
+        }
+
+        var keys  = Object.keys(parsed.data);
+        var lines = [
+            'Backup date : ' + (parsed.exported_at ? new Date(parsed.exported_at).toLocaleString() : 'unknown'),
+            'Keys found  : ' + keys.length,
+            ''
+        ];
+        keys.forEach(function(k) {
+            try {
+                var val   = JSON.parse(parsed.data[k]);
+                var count = Array.isArray(val) ? val.length + ' items' : typeof val === 'object' ? 'object' : 'value';
+                lines.push('  OK  ' + k + ' (' + count + ')');
+            } catch(e) {
+                lines.push('  --  ' + k);
+            }
+        });
+
+        var prevEl = document.getElementById('restorePreview');
+        prevEl.textContent   = lines.join(String.fromCharCode(10));
+        prevEl.style.display = 'block';
+        var btn = document.getElementById('restoreBtn');
+        btn.disabled    = false;
+        btn.dataset.json = jsonStr;
+    }
+
+    // DO RESTORE
+    function doRestore() {
+        var jsonStr = document.getElementById('restoreBtn').dataset.json;
+        if (!jsonStr) return;
+        if (!confirm('This will OVERWRITE all current data with the backup. Continue?')) return;
+        var parsed;
+        try { parsed = JSON.parse(jsonStr); } catch(e) { return; }
+        BACKUP_KEYS.forEach(function(k) { localStorage.removeItem(k); });
+        Object.keys(parsed.data).forEach(function(key) {
+            localStorage.setItem(key, parsed.data[key]);
+        });
+        alert('Restore complete! The page will now reload.');
+        location.reload();
+    }
+
+    // READ FILE
+    function readFile(file) {
+        if (!file.name.endsWith('.json')) { showErr('Please select a .json backup file.'); return; }
+        var reader = new FileReader();
+        reader.onload = function(e) { parseRestore(e.target.result); };
+        reader.readAsText(file);
+    }
+
+    // WIRE UP EVENTS
+    document.getElementById('openBackupBtn').addEventListener('click', openBackupModal);
+    document.getElementById('closeBackupBtn').addEventListener('click', closeBackupModal);
+    document.getElementById('backupOverlay').addEventListener('click', function(e) {
+        if (e.target === document.getElementById('backupOverlay')) closeBackupModal();
+    });
+    document.getElementById('exportBtn').addEventListener('click', exportBackup);
+    document.getElementById('restoreBtn').addEventListener('click', doRestore);
+    document.getElementById('restorePaste').addEventListener('input', function() {
+        if (this.value.trim()) parseRestore(this.value);
+        else {
+            document.getElementById('restorePreview').style.display = 'none';
+            document.getElementById('restoreError').style.display   = 'none';
+            document.getElementById('restoreBtn').disabled = true;
+        }
+    });
+
+    var dropZone  = document.getElementById('dropZone');
+    var fileInput = document.getElementById('restoreFileInput');
+    dropZone.addEventListener('click',     function() { fileInput.click(); });
+    dropZone.addEventListener('dragover',  function(e) { e.preventDefault(); dropZone.classList.add('drag-active'); });
+    dropZone.addEventListener('dragleave', function()  { dropZone.classList.remove('drag-active'); });
+    dropZone.addEventListener('drop',      function(e) {
+        e.preventDefault();
+        dropZone.classList.remove('drag-active');
+        if (e.dataTransfer.files[0]) readFile(e.dataTransfer.files[0]);
+    });
+    fileInput.addEventListener('change', function() {
+        if (fileInput.files[0]) readFile(fileInput.files[0]);
+    });
+
+})();
+</script>
+</body>
+</html>
